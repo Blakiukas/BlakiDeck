@@ -4,7 +4,7 @@ Pagrindinis meniu ir langai
 
 Pagrindinį meniu atidarykite dešiniuoju pelės mygtuku spustelėję laisvą programos vietą. Kairiuoju pelės mygtuku spustelėję laisvą vietą jį uždarysite. Modulių nustatymai pasiekiami per jų dantračio mygtukus.
 Fit monitor pritaiko programos dydį prie monitoriaus. Top ir Bottom perkelia ją prie atitinkamo krašto. Restore grąžina prieš pritaikymą išsaugotą lango dydį ir padėtį. Always on top išlaiko langą virš kitų langų.
-About ir Help languose galima rinktis EN arba LT. Pasirinkimas taikomas ir kitiems atidarytiems informacijos langams bei naujai atidaromiems langams iki BlakiDeck uždarymo. Tai nekeičia visos programos sąsajos kalbos.
+Pagrindiniame meniu po „Pagalba“ pasirinkite „Language“. Galima rinktis English, Lietuvių, Русский, Deutsch, Polski, Español. Programa įsimena pasirinkimą.
 
 Skirtukai ir moduliai
 

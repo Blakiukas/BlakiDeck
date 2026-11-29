@@ -42,7 +42,7 @@ internal static class WebCacheMaintenance
     {
         var command = new MenuItem
         {
-            Header = "Clear Web cache",
+            Header = UiLanguage.Caption("Clear Web cache"),
             Icon = new TextBlock { Text = "\uE74D", FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"), FontSize = 16, VerticalAlignment = VerticalAlignment.Center },
             ToolTip = "Clear temporary website files. Keeps cookies, sign-ins, saved passwords and website settings."
         };

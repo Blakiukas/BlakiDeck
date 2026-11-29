@@ -40,9 +40,11 @@ public partial class MainWindow
         var label=new OpticallyCenteredText{Text="Resource mode",CompactLineBox=true,InkAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Stretch};
         foreach(var pair in new[]{(OpticallyCenteredText.TextFontFamilyProperty,"FontFamily"),(OpticallyCenteredText.TextFontSizeProperty,"FontSize"),(OpticallyCenteredText.TextFontWeightProperty,"FontWeight"),(OpticallyCenteredText.TextBrushProperty,"Foreground")})
             label.SetBinding(pair.Item1,new System.Windows.Data.Binding(pair.Item2){RelativeSource=new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor,typeof(MenuItem),1)});
+        label.SetResourceReference(OpticallyCenteredText.TextProperty,"UiResourceMode");
         row.Children.Add(label);
         resourceAutoItem=new CheckBox{Content="Game mode",IsChecked=resourceSettings.GameAuto,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0),Style=(Style)FindResource("DashboardCheckBox")};
         resourceAutoItem.SetBinding(Control.ForegroundProperty,new System.Windows.Data.Binding("Foreground"){RelativeSource=new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor,typeof(MenuItem),1)});
+        resourceAutoItem.SetResourceReference(ContentControl.ContentProperty,"UiGameMode");
         Grid.SetColumn(resourceAutoItem,1);row.Children.Add(resourceAutoItem);
         var menu=new MenuItem{Header=row,StaysOpenOnClick=true};
         resourceAutoItem.Click+=(_,_)=>

@@ -47,7 +47,7 @@ public partial class MainWindow
     }
     private void InitializePlayerTextMenu()
     {
-        var menu=new MenuItem{Header="Song title, artist & time text…",ToolTip="Edit the font, size and style of the song title, artist and time numbers on this tab."};playerOptionsMenu.Items.Add(menu);
+        var menu=UiLanguage.Menu(new MenuItem{ToolTip="Edit the font, size and style of the song title, artist and time numbers on this tab."}, "UiSongTitleArtistTimeText");playerOptionsMenu.Items.Add(menu);
         menu.Click+=(_,_)=>CreatePlayerTextEditor().ShowDialog();
     }
     internal SettingsWindow CreatePlayerTextEditor(string category="All")
@@ -59,7 +59,7 @@ public partial class MainWindow
         var panel=new StackPanel();root.Children.Add(MacroUi.Scroll(panel));
         var draft=original;bool committed=false;
         var choices=new[]{("All","All"),("Title","Song title"),("Artist","Artist"),("Time","Time numbers")};
-        var selector=new ComboBox{Name="PlayerTextCategory",ItemsSource=choices.Select(x=>x.Item2).ToArray(),SelectedIndex=Array.FindIndex(choices,x=>x.Item1==category)};
+        var selector=new ComboBox{Name="PlayerTextCategory",ItemsSource=choices.Select(x=>UiLanguage.Caption(x.Item2)).ToArray(),SelectedIndex=Array.FindIndex(choices,x=>x.Item1==category)};
         EditorUi.Field(panel,"Text element",selector);
         var fields=new StackPanel();panel.Children.Add(fields);
         void ShowFields(){fields.Children.Clear();string key=choices[Math.Max(0,selector.SelectedIndex)].Item1;

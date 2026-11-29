@@ -67,7 +67,7 @@
                                            Opacity="{DynamicResource PrimaryTextOpacity}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
-                    <local:OpticallyCenteredText x:Name="txtWeatherHeading" Tag="ModuleTitle" Text="WEATHER"
+                    <local:OpticallyCenteredText x:Name="txtWeatherHeading" Tag="ModuleTitle" Text="{DynamicResource Caption.WEATHER}"
                                TextBrush="{DynamicResource ModuleTitleBrush}" TextFontWeight="SemiBold"
                                TextFontFamily="{StaticResource TekoFont}"
                                TextFontSize="27" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -100,7 +100,7 @@
                     </Border>
                     <Border x:Name="returnCountdownBadge" Visibility="Collapsed" IsHitTestVisible="False"
                             Background="#1CFFFFFF" CornerRadius="8" Padding="9,4" Margin="0,0,12,0">
-                        <TextBlock x:Name="returnCountdownText" Text="TODAY IN 45s"
+                        <TextBlock x:Name="returnCountdownText" Text="{DynamicResource Caption.TODAY IN 45s}"
                                    Foreground="{DynamicResource PrimaryTextBrush}" FontSize="14" VerticalAlignment="Center"/>
                     </Border>
             </StackPanel>
@@ -142,7 +142,7 @@
                                  HorizontalAlignment="Left"
                                  Stretch="Uniform"
                                  StretchDirection="DownOnly">
-                            <TextBlock x:Name="txtCondition" Text="Loading..."
+                            <TextBlock x:Name="txtCondition" Text="{DynamicResource Caption.Loading...}"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                        Foreground="{DynamicResource PanelTextBrush}"
                                        FontFamily="{StaticResource TekoFont}"

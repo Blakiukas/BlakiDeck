@@ -301,6 +301,7 @@ namespace Ekrano_valdymas
         public MainWindow()
         {
             InstallationDefaults.Prepare();
+            UiLanguage.Initialize();
             try{PowerMacroMigration.Run();}catch(Exception ex){InteractionDiagnostics.RecordFailure("Power macro migration; original controls retained",ex);}
             // The selected tab is restored after XAML construction. Do not
             // decode a default dark material before its real skin is known.
@@ -2310,7 +2311,7 @@ namespace Ekrano_valdymas
             bool playlist=selectedModules.Select((kind,index)=>(kind,index)).Any(x=>x.kind==ModuleKind.Playlist&&!ModuleLayoutPlanner.IsBlockedByWide(x.index,wideShortcutsSpan));
             bool player=musicConsoleEnabled||selectedModules.Select((kind,index)=>(kind,index)).Any(x=>x.kind==ModuleKind.MusicPlayerCard&&!ModuleLayoutPlanner.IsBlockedByWide(x.index,wideShortcutsSpan));
             spotifyWidget.LocalAvailable=musicConsoleEnabled||playlist&&player;
-            localServiceMenuItem.Header=musicConsoleEnabled?"Local player":"Local player — requires Playlist";
+            localServiceMenuItem.SetResourceReference(MenuItem.HeaderProperty,musicConsoleEnabled?"UiLocalPlayer":"UiLocalPlayerRequiresPlaylist");
             playlistCard?.SetActive(playlist&&player&&selectedMusicService==MusicService.Local);
         }
         internal SystemMonitorWidget EnsureSystemMonitor()=>systemMonitorWidget??=new SystemMonitorWidget();
@@ -2620,7 +2621,7 @@ namespace Ekrano_valdymas
             var monitor=target??(wideShortcutsHost.Content as SystemMonitorWidget)??EnsureSystemMonitor();
             ItemsControl sensorItems = sensorOptions ?? (ItemsControl)sensorsMenuItem;
             sensorItems.Items.Clear();
-            var support=new MenuItem{Header="Sensor support…",Icon=MonitorMenuIcon("\uE946")};
+            var support=UiLanguage.Menu(new MenuItem{Icon=MonitorMenuIcon("\uE946")}, "UiSensorSupport");
             support.Click+=(_,_)=>monitor.OpenSensorSupport();
             sensorItems.Items.Add(support);
             sensorItems.Items.Add(new Separator());
@@ -2673,7 +2674,7 @@ namespace Ekrano_valdymas
             }
             sensorItems.Items.Add(new Separator());
             sensorItems.Items.Add(monitor.LayoutOptions());
-            MenuItem resetItem = new() { Header = "Reset", Icon = MonitorMenuIcon("\uE777") };
+            MenuItem resetItem = UiLanguage.Menu(new MenuItem{Icon = MonitorMenuIcon("\uE777")}, "UiReset");
             resetItem.Click += (_, _) =>
             {
                 monitor.ResetLayout();

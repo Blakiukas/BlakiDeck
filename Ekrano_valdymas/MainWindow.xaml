@@ -197,35 +197,35 @@
             <MenuItem Style="{StaticResource BareMenuRow}" Margin="0,2,0,18">
                 <MenuItem.Header><Grid x:Name="menuHeaderGrid" Width="800"><Grid.ColumnDefinitions><ColumnDefinition Width="560"/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
                     <Grid x:Name="fitMonitorButtonsGrid" Width="560"><Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="120"/><ColumnDefinition Width="140"/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
-                        <Button Content="Fit monitor" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="FitMonitorButton_Click"/>
-                        <Button Grid.Column="1" Content="Top" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="AlignTopButton_Click"/>
-                        <Button Grid.Column="2" Content="Bottom" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="AlignBottomButton_Click"/>
-                        <Button Grid.Column="3" Content="Restore" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="RestorePositionButton_Click"/>
+                        <Button Content="{DynamicResource UiFitMonitor}" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="FitMonitorButton_Click"/>
+                        <Button Grid.Column="1" Content="{DynamicResource UiTop}" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="AlignTopButton_Click"/>
+                        <Button Grid.Column="2" Content="{DynamicResource UiBottom}" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="AlignBottomButton_Click"/>
+                        <Button Grid.Column="3" Content="{DynamicResource UiRestore}" Margin="0,0,8,0" Height="40" Style="{StaticResource PositionActionButton}" Click="RestorePositionButton_Click"/>
                     </Grid>
-                    <Button Grid.Column="1" x:Name="closeMenuItem" Content="Close program" Margin="10,0,0,0" Height="40" Background="#3E3E3E" Style="{StaticResource PositionActionButton}" Click="CloseMenuItem_Click"/>
+                    <Button Grid.Column="1" x:Name="closeMenuItem" Content="{DynamicResource UiCloseProgram}" Margin="10,0,0,0" Height="40" Background="#3E3E3E" Style="{StaticResource PositionActionButton}" Click="CloseMenuItem_Click"/>
                 </Grid></MenuItem.Header>
             </MenuItem>
-                <MenuItem Click="ChooseModulesMenuItem_Click" Header="Modules layout…" x:Name="layoutMenuItem">
+                <MenuItem Click="ChooseModulesMenuItem_Click" Header="{DynamicResource UiModulesLayout}" x:Name="layoutMenuItem">
                     <MenuItem.Icon>
                         <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#E7E5DF"/>
                     </MenuItem.Icon>
                 </MenuItem>
-            <MenuItem x:Name="musicModuleMenu" Header="Music">
-                <MenuItem Header="Wide player skin">
-            <MenuItem x:Name="powderBlackMusicFinishMenuItem" Header="Powder coated black" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Tag="powder-black" Click="MusicFinish_Click"/>
-                    <MenuItem x:Name="darkMusicFinishMenuItem" Header="Dark metal" StaysOpenOnClick="True" IsCheckable="True" Tag="dark" Click="MusicFinish_Click"/>
-            <MenuItem x:Name="rustIronMusicFinishMenuItem" Header="Rust Iron" IsCheckable="True" StaysOpenOnClick="True" Tag="rust-iron" Click="MusicFinish_Click"/>
-            <MenuItem x:Name="brushedLightMusicFinishMenuItem" Header="Grey metal" IsCheckable="True" StaysOpenOnClick="True" Tag="brushed-light" Click="MusicFinish_Click"/>
-            <MenuItem x:Name="carbonMusicFinishMenuItem" Header="Carbon" IsCheckable="True" StaysOpenOnClick="True" Tag="carbon-fiber" Click="MusicFinish_Click"/>
-            <MenuItem x:Name="militarityMusicFinishMenuItem" Header="Militarity" IsCheckable="True" StaysOpenOnClick="True" Tag="militarity" Click="MusicFinish_Click"/>
-                    <MenuItem x:Name="lightMusicFinishMenuItem" Header="Light metal" StaysOpenOnClick="True" IsCheckable="True" Tag="light" Click="MusicFinish_Click"/>
+            <MenuItem x:Name="musicModuleMenu" Header="{DynamicResource UiMusic}">
+                <MenuItem x:Name="widePlayerSkinGroup" Header="{DynamicResource UiWidePlayerSkin}">
+            <MenuItem x:Name="powderBlackMusicFinishMenuItem" Header="{DynamicResource UiPowderCoatedBlack}" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Tag="powder-black" Click="MusicFinish_Click"/>
+                    <MenuItem x:Name="darkMusicFinishMenuItem" Header="{DynamicResource UiDarkMetal}" StaysOpenOnClick="True" IsCheckable="True" Tag="dark" Click="MusicFinish_Click"/>
+            <MenuItem x:Name="rustIronMusicFinishMenuItem" Header="{DynamicResource UiRustIron}" IsCheckable="True" StaysOpenOnClick="True" Tag="rust-iron" Click="MusicFinish_Click"/>
+            <MenuItem x:Name="brushedLightMusicFinishMenuItem" Header="{DynamicResource UiGreyMetal}" IsCheckable="True" StaysOpenOnClick="True" Tag="brushed-light" Click="MusicFinish_Click"/>
+            <MenuItem x:Name="carbonMusicFinishMenuItem" Header="{DynamicResource UiCarbon}" IsCheckable="True" StaysOpenOnClick="True" Tag="carbon-fiber" Click="MusicFinish_Click"/>
+            <MenuItem x:Name="militarityMusicFinishMenuItem" Header="{DynamicResource UiMilitarity}" IsCheckable="True" StaysOpenOnClick="True" Tag="militarity" Click="MusicFinish_Click"/>
+                    <MenuItem x:Name="lightMusicFinishMenuItem" Header="{DynamicResource UiLightMetal}" StaysOpenOnClick="True" IsCheckable="True" Tag="light" Click="MusicFinish_Click"/>
                 </MenuItem>
-                <MenuItem x:Name="musicConsoleMenuItem" Header="BlakiDeck music console (this tab)" IsCheckable="True" IsChecked="True" Click="MusicConsoleMenuItem_Click"/>
-                <MenuItem Header="Source">
+                <MenuItem x:Name="musicConsoleMenuItem" Header="{DynamicResource UiBlakiDeckMusicConsoleThisTab}" IsCheckable="True" IsChecked="True" Click="MusicConsoleMenuItem_Click"/>
+                <MenuItem x:Name="playerSourceGroup" Header="{DynamicResource UiSource}">
                     <MenuItem.Icon>
                         <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#E7E5DF"/>
                     </MenuItem.Icon>
-                    <MenuItem x:Name="localServiceMenuItem" Header="Local player — requires Playlist" Tag="Local" IsCheckable="True" Click="MusicServiceMenuItem_Click"/>
+                    <MenuItem x:Name="localServiceMenuItem" Header="{DynamicResource UiLocalPlayerRequiresPlaylist}" Tag="Local" IsCheckable="True" Click="MusicServiceMenuItem_Click"/>
                     <MenuItem x:Name="spotifyServiceMenuItem" Header="Spotify" Tag="Spotify" IsCheckable="True" IsChecked="True" Click="MusicServiceMenuItem_Click"/>
                     <MenuItem x:Name="tidalServiceMenuItem" Header="TIDAL" Tag="Tidal" IsCheckable="True" Click="MusicServiceMenuItem_Click"/>
                     <MenuItem x:Name="deezerServiceMenuItem" Header="Deezer" Tag="Deezer" IsCheckable="True" Click="MusicServiceMenuItem_Click"/>
@@ -233,30 +233,30 @@
                     <MenuItem x:Name="amazonMusicServiceMenuItem" Header="Amazon Music" Tag="AmazonMusic" IsCheckable="True" Click="MusicServiceMenuItem_Click"/>
                     <MenuItem x:Name="musicBeeServiceMenuItem" Header="MusicBee" Tag="MusicBee" Visibility="Collapsed" IsCheckable="True" Click="MusicServiceMenuItem_Click"/>
                 </MenuItem>
-                <MenuItem Header="Auto dimming after playback stops" IsEnabled="False"/>
+                <MenuItem x:Name="playerDimmingLabel" Header="{DynamicResource UiAutoDimmingAfterPlaybackStops}" IsEnabled="False"/>
                 <MenuItem Header="10 s" Tag="10" IsCheckable="True" StaysOpenOnClick="True" Click="MusicDimDelay_Click"/>
                 <MenuItem Header="30 s" Tag="30" IsCheckable="True" StaysOpenOnClick="True" Click="MusicDimDelay_Click"/>
                 <MenuItem Header="2 min" Tag="120" IsCheckable="True" StaysOpenOnClick="True" Click="MusicDimDelay_Click"/>
                 <MenuItem Header="5 min" Tag="300" IsCheckable="True" StaysOpenOnClick="True" Click="MusicDimDelay_Click"/>
             </MenuItem>
-            <MenuItem x:Name="applicationSettingsMenuItem" Header="Settings">
+            <MenuItem x:Name="applicationSettingsMenuItem" Header="{DynamicResource UiSettings}">
                 <Separator/>
-                <MenuItem Header="Reset layout…" Click="ResetLayout_Click"/>
+                <MenuItem Header="{DynamicResource UiResetLayout}" Click="ResetLayout_Click"/>
                 <MenuItem StaysOpenOnClick="True"><MenuItem.Header>
                     <WrapPanel Orientation="Horizontal">
-                        <Button Content="Full factory reset…" Style="{StaticResource PositionActionButton}" Click="FactoryReset_Click" Margin="0,0,10,0"/>
+                        <Button Content="{DynamicResource UiFullFactoryReset}" Style="{StaticResource PositionActionButton}" Click="FactoryReset_Click" Margin="0,0,10,0"/>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Import" ToolTip="Restore settings from a backup" Style="{StaticResource PositionActionButton}" Click="ImportSettings_Click" Margin="0,0,4,0"/>
-                            <Button Content="Export" ToolTip="Back up settings" Style="{StaticResource PositionActionButton}" Click="ExportSettings_Click"/>
+                            <Button Content="{DynamicResource UiImport}" ToolTip="{DynamicResource UiRestoreSettingsFromABackup}" Style="{StaticResource PositionActionButton}" Click="ImportSettings_Click" Margin="0,0,4,0"/>
+                            <Button Content="{DynamicResource UiExport}" ToolTip="{DynamicResource UiBackUpSettings}" Style="{StaticResource PositionActionButton}" Click="ExportSettings_Click"/>
                         </StackPanel>
                     </WrapPanel>
                 </MenuItem.Header></MenuItem>
             </MenuItem>
-            <MenuItem Header="Modules &amp; tabs">
-                <MenuItem x:Name="layoutTabCountMenuItem" Header="Tab count" SubmenuOpened="LayoutTabCountMenu_SubmenuOpened">
+            <MenuItem Header="{DynamicResource UiModulesTabs}">
+                <MenuItem x:Name="layoutTabCountMenuItem" Header="{DynamicResource UiTabCount}" SubmenuOpened="LayoutTabCountMenu_SubmenuOpened">
                     <MenuItem.Icon><Path Stroke="White" StrokeThickness="1.4" StrokeLineJoin="Round" Data="M1,5 V18 H16 V5 Z M1,9 H16 M6,5 V9 M11,5 V9 M4,5 V2 H19 V15 H16"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem x:Name="showModuleTitlesMenuItem" Header="Show module titles" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Click="ShowModuleTitlesMenuItem_Click"/>
+                <MenuItem x:Name="showModuleTitlesMenuItem" Header="{DynamicResource UiShowModuleTitles}" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Click="ShowModuleTitlesMenuItem_Click"/>
                 <MenuItem x:Name="sensorsMenuItem" SubmenuOpened="SystemMonitorMenu_SubmenuOpened">
                     <MenuItem.Icon>
                         <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#E7E5DF"/>
@@ -268,18 +268,18 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Sensors" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource UiSensors}" VerticalAlignment="Center"/>
                                 <TextBlock Text="SYS. MON." FontSize="11" FontWeight="Normal" Foreground="#88FFFFFF" Margin="9,3,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBlock x:Name="sensorsCountText" Grid.Column="1" Text="—/9" Foreground="#BFFFFFFF" Margin="12,0,0,0" VerticalAlignment="Center" TextAlignment="Right"/>
                         </Grid>
                     </MenuItem.Header>
-                    <MenuItem Header="Loading sensors…" IsEnabled="False"/>
+                    <MenuItem Header="{DynamicResource UiLoadingSensors}" IsEnabled="False"/>
                 </MenuItem>
-                <MenuItem Header="Shortcuts">
-                    <MenuItem x:Name="showShortcutNamesMenuItem" Header="Show shortcut names" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Click="ShowShortcutNamesMenuItem_Click"/>
+                <MenuItem Header="{DynamicResource UiShortcuts}">
+                    <MenuItem x:Name="showShortcutNamesMenuItem" Header="{DynamicResource UiShowShortcutNames}" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Click="ShowShortcutNamesMenuItem_Click"/>
                 </MenuItem>
-                <MenuItem Header="Weather">
+                <MenuItem Header="{DynamicResource UiWeather}">
                     <MenuItem x:Name="cityLocationMenuItem" StaysOpenOnClick="True">
                         <MenuItem.Header>
                             <Grid x:Name="cityRowGrid" Width="468">
@@ -288,9 +288,9 @@
                                     <ColumnDefinition Width="220"/>
                                     <ColumnDefinition Width="78"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="cityMenuLabel" Text="City" VerticalAlignment="Center"/>
-                                <TextBox x:Name="cityTextBox" Grid.Column="1" Height="32" Padding="10,2" FontSize="17" VerticalContentAlignment="Center" Background="#1CFFFFFF" BorderBrush="#60FFFFFF" BorderThickness="1" ToolTip="Enter a city, then choose Apply" KeyDown="CityTextBox_KeyDown"/>
-                                <Button x:Name="cityApplyButton" Content="Add" Grid.Column="2" Margin="8,1,0,1" Height="30" Style="{StaticResource MenuActionButton}" MinWidth="68" Padding="10,2" Click="ApplyCityButton_Click"/>
+                                <TextBlock x:Name="cityMenuLabel" Text="{DynamicResource UiCity}" VerticalAlignment="Center"/>
+                                <TextBox x:Name="cityTextBox" Grid.Column="1" Height="32" Padding="10,2" FontSize="17" VerticalContentAlignment="Center" Background="#1CFFFFFF" BorderBrush="#60FFFFFF" BorderThickness="1" ToolTip="{DynamicResource UiEnterACityThenChooseApply}" KeyDown="CityTextBox_KeyDown"/>
+                                <Button x:Name="cityApplyButton" Content="{DynamicResource UiAdd}" Grid.Column="2" Margin="8,1,0,1" Height="30" Style="{StaticResource MenuActionButton}" MinWidth="68" Padding="10,2" Click="ApplyCityButton_Click"/>
                             </Grid>
                         </MenuItem.Header>
                     </MenuItem>
@@ -302,26 +302,26 @@
                                     <ColumnDefinition Width="220"/>
                                     <ColumnDefinition Width="78"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="coordinatesMenuLabel" Text="Coordinates" VerticalAlignment="Center"/>
-                                <TextBox x:Name="coordinatesTextBox" Grid.Column="1" Height="32" Padding="10,2" FontSize="17" VerticalContentAlignment="Center" Background="#1CFFFFFF" BorderBrush="#60FFFFFF" BorderThickness="1" ToolTip="Latitude, longitude" KeyDown="CoordinatesTextBox_KeyDown"/>
-                                <Button x:Name="coordinatesApplyButton" Content="Add" Grid.Column="2" Margin="8,1,0,1" Height="30" Style="{StaticResource MenuActionButton}" MinWidth="68" Padding="10,2" Click="ApplyCoordinatesButton_Click"/>
+                                <TextBlock x:Name="coordinatesMenuLabel" Text="{DynamicResource UiCoordinates}" VerticalAlignment="Center"/>
+                                <TextBox x:Name="coordinatesTextBox" Grid.Column="1" Height="32" Padding="10,2" FontSize="17" VerticalContentAlignment="Center" Background="#1CFFFFFF" BorderBrush="#60FFFFFF" BorderThickness="1" ToolTip="{DynamicResource UiLatitudeLongitude}" KeyDown="CoordinatesTextBox_KeyDown"/>
+                                <Button x:Name="coordinatesApplyButton" Content="{DynamicResource UiAdd}" Grid.Column="2" Margin="8,1,0,1" Height="30" Style="{StaticResource MenuActionButton}" MinWidth="68" Padding="10,2" Click="ApplyCoordinatesButton_Click"/>
                             </Grid>
                         </MenuItem.Header>
                     </MenuItem>
                 </MenuItem>
             </MenuItem>
-            <MenuItem x:Name="appearanceMenuItem" Header="Appearance">
-                <MenuItem StaysOpenOnClick="True" ToolTip="Only the background around the cards; 100% is fully transparent">
+            <MenuItem x:Name="appearanceMenuItem" Header="{DynamicResource UiAppearance}">
+                <MenuItem StaysOpenOnClick="True" ToolTip="{DynamicResource UiOnlyTheBackgroundAroundTheCards100IsFullyTransparent}">
                     <MenuItem.Header>
                         <Grid x:Name="backgroundTransparencyRowGrid" Width="468">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="170"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Background transparency" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiBackgroundTransparency" Text="{DynamicResource UiBackgroundTransparency}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="backgroundTransparencySlider" Grid.Column="1" Style="{StaticResource DashboardSlider}" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="BackgroundTransparency_Changed"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="backgroundTransparencyValue" Grid.Column="2" Text="0%" Margin="8,0,0,0" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
                     </MenuItem.Header>
                 </MenuItem>
-                <MenuItem x:Name="opacityMenuItem" Margin="0,7,0,1" StaysOpenOnClick="True" ToolTip="UI opacity does not affect the music console">
+                <MenuItem x:Name="opacityMenuItem" Margin="0,7,0,1" StaysOpenOnClick="True" ToolTip="{DynamicResource UiUIOpacityDoesNotAffectTheMusicConsole}">
                     <MenuItem.Header>
                         <Grid x:Name="opacityRowGrid" Width="468">
                             <Grid.ColumnDefinitions>
@@ -329,7 +329,7 @@
                                 <ColumnDefinition Width="220"/>
                                 <ColumnDefinition Width="78"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="txtOpacityMenuLabel" Text="UI opacity" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="txtOpacityMenuLabel" Uid="UiUIOpacity" Text="{DynamicResource UiUIOpacity}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="opacitySlider" Grid.Column="1" Style="{StaticResource DashboardSlider}" VerticalAlignment="Center" Minimum="60" Maximum="100" Value="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OpacitySlider_ValueChanged"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="txtOpacityValue" Grid.Column="2" Text="100%" Margin="8,0,0,0" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
@@ -343,28 +343,28 @@
                                 <ColumnDefinition Width="220"/>
                                 <ColumnDefinition Width="78"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="menuSizeLabel" Text="Menu size" VerticalAlignment="Stretch"/>
-                            <Slider x:Name="menuSizeSlider" Grid.Column="1" local:SliderDefaults.Value="100" ToolTip="Default: 100%" Style="{StaticResource DashboardSlider}" VerticalAlignment="Center" Minimum="70" Maximum="150" Value="100" IsSnapToTickEnabled="False" IsMoveToPointEnabled="True" ValueChanged="MenuSizeSlider_ValueChanged"><Slider.Resources><SolidColorBrush x:Key="SliderRemainingTrackBrush" Color="#999999"/></Slider.Resources></Slider>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="menuSizeLabel" Uid="UiMenuSize" Text="{DynamicResource UiMenuSize}" VerticalAlignment="Stretch"/>
+                            <Slider x:Name="menuSizeSlider" Grid.Column="1" local:SliderDefaults.Value="100" ToolTip="{DynamicResource UiDefault100}" Style="{StaticResource DashboardSlider}" VerticalAlignment="Center" Minimum="70" Maximum="150" Value="100" IsSnapToTickEnabled="False" IsMoveToPointEnabled="True" ValueChanged="MenuSizeSlider_ValueChanged"><Slider.Resources><SolidColorBrush x:Key="SliderRemainingTrackBrush" Color="#999999"/></Slider.Resources></Slider>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="menuSizeValueText" Grid.Column="2" Text="100%" Margin="8,0,0,0" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
                     </MenuItem.Header>
                 </MenuItem>
                 <MenuItem StaysOpenOnClick="True"><MenuItem.Header>
                     <Grid x:Name="menuTextRow" Width="367.2"><Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="142"/><ColumnDefinition Width="65"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="Menu text size" VerticalAlignment="Center"/>
+                        <TextBlock Uid="UiMenuTextSize" Text="{DynamicResource UiMenuTextSize}" VerticalAlignment="Center"/>
                         <Slider x:Name="menuTextSlider" Grid.Column="1" Minimum="80" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" local:SliderDefaults.Value="100" Style="{StaticResource DashboardSlider}" ValueChanged="MenuTextSizeChanged"/>
                         <TextBlock x:Name="menuTextValue" Grid.Column="2" Text="100%" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                 </MenuItem.Header></MenuItem>                <MenuItem StaysOpenOnClick="True"><MenuItem.Header>
                     <Grid x:Name="usageTextRow" Width="367.2"><Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="142"/><ColumnDefinition Width="65"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="Usage text size" VerticalAlignment="Center"/>
+                        <TextBlock Uid="UiUsageTextSize" Text="{DynamicResource UiUsageTextSize}" VerticalAlignment="Center"/>
                         <Slider x:Name="usageTextSlider" Grid.Column="1" Minimum="80" Maximum="200" Value="100" TickFrequency="1" IsSnapToTickEnabled="True" local:SliderDefaults.Value="100" Style="{StaticResource DashboardSlider}" ValueChanged="MenuTextSizeChanged"/>
                         <TextBlock x:Name="usageTextValue" Grid.Column="2" Text="100%" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
-                </MenuItem.Header></MenuItem>                <MenuItem x:Name="menuTextDefaultItem" StaysOpenOnClick="True"><MenuItem.Header><Button Content="Default" ToolTip="Reset menu and usage text sizes; keep Menu size" Style="{StaticResource PositionActionButton}" HorizontalAlignment="Left" Padding="12,3" Click="ResetMenuTextSizes"/></MenuItem.Header></MenuItem>
+                </MenuItem.Header></MenuItem>                <MenuItem x:Name="menuTextDefaultItem" StaysOpenOnClick="True"><MenuItem.Header><Button Content="{DynamicResource UiDefault}" ToolTip="{DynamicResource UiResetMenuAndUsageTextSizesKeepMenuSize}" Style="{StaticResource PositionActionButton}" HorizontalAlignment="Left" Padding="12,3" Click="ResetMenuTextSizes"/></MenuItem.Header></MenuItem>
                 <Separator x:Name="appearanceSectionSeparator" Style="{StaticResource MenuSectionSeparator}"/>
-                <MenuItem x:Name="autoDimMenuItem" Header="Dim after 10 s of inactivity" IsCheckable="True" StaysOpenOnClick="True" Click="AutoDimMenuItem_Click"/>
-                <MenuItem StaysOpenOnClick="True" ToolTip="Brightness level while dimmed after inactivity">
+                <MenuItem x:Name="autoDimMenuItem" Header="{DynamicResource UiDimAfter10SOfInactivity}" IsCheckable="True" StaysOpenOnClick="True" Click="AutoDimMenuItem_Click"/>
+                <MenuItem StaysOpenOnClick="True" ToolTip="{DynamicResource UiBrightnessLevelWhileDimmedAfterInactivity}">
                     <MenuItem.Header>
                         <Grid x:Name="dimLevelRowGrid" Width="468">
                             <Grid.ColumnDefinitions>
@@ -372,43 +372,43 @@
                                 <ColumnDefinition Width="200"/>
                                 <ColumnDefinition Width="68"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Dimmed level" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiDimmedLevel" Text="{DynamicResource UiDimmedLevel}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="autoDimLevelSlider" Style="{StaticResource DashboardSlider}" VerticalAlignment="Center" Minimum="20" Maximum="70" Value="70" IsMoveToPointEnabled="True" IsSnapToTickEnabled="False" ValueChanged="AutoDimLevelSlider_ValueChanged" Grid.Column="1"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="autoDimLevelValueText" Grid.Column="2" Text="70%" Margin="8,0,0,0" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
                     </MenuItem.Header>
                 </MenuItem>
             </MenuItem>
-            <MenuItem x:Name="powderBlackPanelMetalMenu" Header="Powder coated black" IsCheckable="True" StaysOpenOnClick="True" Tag="powder-black" Click="PanelMetal_Click"/>
-            <MenuItem x:Name="darkPanelMetalMenu" Header="Dark metal" IsCheckable="True" StaysOpenOnClick="True" Tag="dark" Click="PanelMetal_Click"/>
-            <MenuItem x:Name="rustIronPanelMetalMenu" Header="Rust Iron" IsCheckable="True" StaysOpenOnClick="True" Tag="rust-iron" Click="PanelMetal_Click"/>
-            <MenuItem x:Name="brushedLightPanelMetalMenu" Header="Grey metal" IsCheckable="True" StaysOpenOnClick="True" Tag="brushed-light" Click="PanelMetal_Click"/>
-            <MenuItem x:Name="carbonPanelMetalMenu" Header="Carbon" IsCheckable="True" StaysOpenOnClick="True" Tag="carbon-fiber" Click="PanelMetal_Click"/>
-            <MenuItem x:Name="militarityPanelMetalMenu" Header="Militarity" IsCheckable="True" StaysOpenOnClick="True" Tag="militarity" Click="PanelMetal_Click"/>
-            <MenuItem x:Name="lightPanelMetalMenu" Header="Light metal" IsCheckable="True" StaysOpenOnClick="True" Tag="light" Click="PanelMetal_Click"/>
-            <MenuItem Header="Window">
-                <MenuItem x:Name="alwaysOnTopMenuItem" Header="Always on top" IsCheckable="True" StaysOpenOnClick="True" Click="AlwaysOnTopMenuItem_Click"/>
-                <MenuItem Header="System controls">
-                    <MenuItem x:Name="showClockMenuItem" Header="Clock" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
-                    <MenuItem x:Name="showSleepMenuItem" Header="Sleep" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
-                    <MenuItem x:Name="showShutdownMenuItem" Header="Shut down" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
-                    <MenuItem x:Name="showRestartMenuItem" Header="Restart" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
+            <MenuItem x:Name="powderBlackPanelMetalMenu" Header="{DynamicResource UiPowderCoatedBlack}" IsCheckable="True" StaysOpenOnClick="True" Tag="powder-black" Click="PanelMetal_Click"/>
+            <MenuItem x:Name="darkPanelMetalMenu" Header="{DynamicResource UiDarkMetal}" IsCheckable="True" StaysOpenOnClick="True" Tag="dark" Click="PanelMetal_Click"/>
+            <MenuItem x:Name="rustIronPanelMetalMenu" Header="{DynamicResource UiRustIron}" IsCheckable="True" StaysOpenOnClick="True" Tag="rust-iron" Click="PanelMetal_Click"/>
+            <MenuItem x:Name="brushedLightPanelMetalMenu" Header="{DynamicResource UiGreyMetal}" IsCheckable="True" StaysOpenOnClick="True" Tag="brushed-light" Click="PanelMetal_Click"/>
+            <MenuItem x:Name="carbonPanelMetalMenu" Header="{DynamicResource UiCarbon}" IsCheckable="True" StaysOpenOnClick="True" Tag="carbon-fiber" Click="PanelMetal_Click"/>
+            <MenuItem x:Name="militarityPanelMetalMenu" Header="{DynamicResource UiMilitarity}" IsCheckable="True" StaysOpenOnClick="True" Tag="militarity" Click="PanelMetal_Click"/>
+            <MenuItem x:Name="lightPanelMetalMenu" Header="{DynamicResource UiLightMetal}" IsCheckable="True" StaysOpenOnClick="True" Tag="light" Click="PanelMetal_Click"/>
+            <MenuItem Header="{DynamicResource UiWindow}">
+                <MenuItem x:Name="alwaysOnTopMenuItem" Header="{DynamicResource UiAlwaysOnTop}" IsCheckable="True" StaysOpenOnClick="True" Click="AlwaysOnTopMenuItem_Click"/>
+                <MenuItem Header="{DynamicResource UiSystemControls}">
+                    <MenuItem x:Name="showClockMenuItem" Header="{DynamicResource UiClock}" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
+                    <MenuItem x:Name="showSleepMenuItem" Header="{DynamicResource UiSleep}" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
+                    <MenuItem x:Name="showShutdownMenuItem" Header="{DynamicResource UiShutDown}" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
+                    <MenuItem x:Name="showRestartMenuItem" Header="{DynamicResource UiRestart}" IsCheckable="True" StaysOpenOnClick="True" Click="TopBarControlVisibility_Click"/>
                     <Separator/>
-                    <MenuItem Header="Sleep action">
-                        <MenuItem x:Name="sleepMonitorMenuItem" Header="Sleep monitor" IsCheckable="True" StaysOpenOnClick="True" Click="SleepModeMenuItem_Click"/>
-                        <MenuItem x:Name="sleepPcMenuItem" Header="Sleep PC" IsCheckable="True" StaysOpenOnClick="True" Click="SleepModeMenuItem_Click"/>
+                    <MenuItem Header="{DynamicResource UiSleepAction}">
+                        <MenuItem x:Name="sleepMonitorMenuItem" Header="{DynamicResource UiSleepMonitor}" IsCheckable="True" StaysOpenOnClick="True" Click="SleepModeMenuItem_Click"/>
+                        <MenuItem x:Name="sleepPcMenuItem" Header="{DynamicResource UiSleepPC}" IsCheckable="True" StaysOpenOnClick="True" Click="SleepModeMenuItem_Click"/>
                     </MenuItem>
                 </MenuItem>
-                <MenuItem Header="OBS controls">
+                <MenuItem Header="{DynamicResource UiOBSControls}">
                     <MenuItem x:Name="showObsRecordMenuItem" Header="OBS REC" IsCheckable="True" StaysOpenOnClick="True" Click="ObsControlVisibility_Click"/>
                     <MenuItem x:Name="showObsBufferMenuItem" Header="OBS BUFFER" IsCheckable="True" StaysOpenOnClick="True" Click="ObsControlVisibility_Click"/>
                 </MenuItem>
             </MenuItem>
-            <MenuItem Header="Web">
-                <MenuItem x:Name="webImagesOnlyMenuItem" Header="Show images only" ToolTip="Web shortcut cards" IsCheckable="True" StaysOpenOnClick="True" Click="WebImagesOnlyMenuItem_Click"/>
-                <MenuItem x:Name="autoDashHideMenuItem" Header="Auto-hide all bars" ToolTip="Only for active Web. Tap the page to show both bars." IsCheckable="True" StaysOpenOnClick="True" Click="AutoDashHideMenuItem_Click"/>
+            <MenuItem Header="{DynamicResource UiWeb}">
+                <MenuItem x:Name="webImagesOnlyMenuItem" Header="{DynamicResource UiShowImagesOnly}" ToolTip="{DynamicResource UiWebShortcutCards}" IsCheckable="True" StaysOpenOnClick="True" Click="WebImagesOnlyMenuItem_Click"/>
+                <MenuItem x:Name="autoDashHideMenuItem" Header="{DynamicResource UiAutoHideAllBars}" ToolTip="{DynamicResource UiOnlyForActiveWebTapThePageToShowBothBars}" IsCheckable="True" StaysOpenOnClick="True" Click="AutoDashHideMenuItem_Click"/>
             </MenuItem>
-            <MenuItem x:Name="monitorControlsMenuItem" Header="Display" SubmenuOpened="MonitorControlsMenuItem_SubmenuOpened" SubmenuClosed="MonitorControlsMenuItem_SubmenuClosed" ToolTip="Hardware monitor controls">
+            <MenuItem x:Name="monitorControlsMenuItem" Header="{DynamicResource UiDisplay}" SubmenuOpened="MonitorControlsMenuItem_SubmenuOpened" SubmenuClosed="MonitorControlsMenuItem_SubmenuClosed" ToolTip="{DynamicResource UiHardwareMonitorControls}">
                 <MenuItem x:Name="monitorBrightnessMenuItem" IsEnabled="False" StaysOpenOnClick="True">
                     <MenuItem.Header>
                         <Grid Width="420" Height="38">
@@ -417,7 +417,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="84"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Brightness" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiBrightness" Text="{DynamicResource UiBrightness}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="monitorBrightnessSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="50" Margin="8,0" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="MonitorBrightnessSlider_ValueChanged"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="monitorBrightnessValue" Grid.Column="2" Text="N/A" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
@@ -431,7 +431,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="84"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Contrast" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiContrast" Text="{DynamicResource UiContrast}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="monitorContrastSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="50" Margin="8,0" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="MonitorContrastSlider_ValueChanged"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="monitorContrastValue" Grid.Column="2" Text="N/A" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
@@ -445,7 +445,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="84"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Color temp." VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiColorTemp" Text="{DynamicResource UiColorTemp}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="monitorColorTemperatureSlider" Grid.Column="1" Minimum="1" Maximum="8" Value="3" TickFrequency="1" IsSnapToTickEnabled="True" Margin="8,0" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="MonitorColorTemperatureSlider_ValueChanged"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="monitorColorTemperatureValue" Grid.Column="2" Text="N/A" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
@@ -459,7 +459,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="84"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Hue" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiHue" Text="{DynamicResource UiHue}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="monitorHueSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="50" Margin="8,0" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="MonitorHueSlider_ValueChanged"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="monitorHueValue" Grid.Column="2" Text="N/A" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
@@ -473,25 +473,39 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="84"/>
                             </Grid.ColumnDefinitions>
-                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Text="Saturation" VerticalAlignment="Stretch"/>
+                            <local:OpticallyCenteredText InkAlignment="Left" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" Uid="UiSaturation" Text="{DynamicResource UiSaturation}" VerticalAlignment="Stretch"/>
                             <Slider x:Name="monitorSaturationSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="50" Margin="8,0" VerticalAlignment="Center" IsMoveToPointEnabled="True" ValueChanged="MonitorSaturationSlider_ValueChanged"/>
                             <local:OpticallyCenteredText TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextFontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}" TextBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" x:Name="monitorSaturationValue" Grid.Column="2" Text="N/A" InkAlignment="Right" VerticalAlignment="Stretch"/>
                         </Grid>
                     </MenuItem.Header>
                 </MenuItem>
-                    <MenuItem Header="Change wallpaper" ToolTip="Only for the monitor containing BlakiDeck." Click="ChangeWallpaperMenuItem_Click"><MenuItem.Icon><TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="20"/></MenuItem.Icon></MenuItem>
+                    <MenuItem Header="{DynamicResource UiChangeWallpaper}" ToolTip="{DynamicResource UiOnlyForTheMonitorContainingBlakiDeck}" Click="ChangeWallpaperMenuItem_Click"><MenuItem.Icon><TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="20"/></MenuItem.Icon></MenuItem>
             </MenuItem>
-            <MenuItem Header="About" Click="AboutMenuItem_Click"><MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="20"/></MenuItem.Icon></MenuItem>
+            <MenuItem Header="{DynamicResource UiAbout}" Click="AboutMenuItem_Click"><MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="20"/></MenuItem.Icon></MenuItem>
             <MenuItem x:Name="helpMenuRow" Style="{StaticResource BareMenuRow}">
+                <MenuItem.Template>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border Background="Transparent"><ContentPresenter ContentSource="Header"/></Border>
+                    </ControlTemplate>
+                </MenuItem.Template>
                 <MenuItem.Header>
-                    <Grid Width="{Binding ActualWidth, ElementName=menuHeaderGrid}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid Background="Transparent" Width="{Binding ActualWidth, ElementName=menuHeaderGrid}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Height="40" Margin="0,0,8,0" Style="{StaticResource MenuHeaderLinkButton}" Click="HelpMenuItem_Click">
-                            <Grid Margin="6,0,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="&#xE897;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/><local:OpticallyCenteredText Grid.Column="1" Text="Help" Margin="16,0,0,0" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Button}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" TextFontWeight="SemiBold" TextBrush="White"/></Grid>
+                            <Grid Margin="6,0,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="&#xE897;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/><local:OpticallyCenteredText Grid.Column="1" Text="{DynamicResource UiHelp}" Margin="16,0,0,0" TextFontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Button}}" TextFontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" TextFontWeight="SemiBold" TextBrush="White"/></Grid>
                         </Button>
-                        <Button x:Name="uninstallMenuButton" Grid.Column="1" Content="Uninstall" Height="40" MinWidth="140" Margin="0" Padding="8,3" Style="{StaticResource PositionActionButton}" Click="UninstallMenuItem_Click"/>
+                        <Button x:Name="checkUpdatesMenuButton" Grid.Column="1" Content="{DynamicResource UiCheckUpdates}" Height="40" Margin="0,0,8,0" Padding="8,3" Style="{StaticResource PositionActionButton}" Click="CheckUpdatesMenuItem_Click"/>
+                        <Button x:Name="uninstallMenuButton" Grid.Column="2" Content="{DynamicResource UiUninstall}" Height="40" MinWidth="140" Margin="0" Padding="8,3" Style="{StaticResource PositionActionButton}" Click="UninstallMenuItem_Click"/>
                     </Grid>
                 </MenuItem.Header>
+            </MenuItem>
+            <MenuItem Header="Language" SubmenuOpened="UiLanguageMenu_Opened">
+                <MenuItem Header="English" Tag="en" IsCheckable="True" Click="UiLanguage_Click"/>
+                <MenuItem Header="Lietuvių" Tag="lt" IsCheckable="True" Click="UiLanguage_Click"/>
+                <MenuItem Header="Русский" Tag="ru" IsCheckable="True" Click="UiLanguage_Click"/>
+                <MenuItem Header="Deutsch" Tag="de" IsCheckable="True" Click="UiLanguage_Click"/>
+                <MenuItem Header="Polski" Tag="pl" IsCheckable="True" Click="UiLanguage_Click"/>
+                <MenuItem Header="Español" Tag="es" IsCheckable="True" Click="UiLanguage_Click"/>
             </MenuItem>
             <Separator x:Name="weatherSectionSeparator" Visibility="Collapsed" Style="{StaticResource MenuSectionSeparator}"/>
 
@@ -501,11 +515,11 @@
                         <Grid x:Name="telemetryDetailsGrid" Width="800">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="590*"/><ColumnDefinition Width="210*"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,16,0">
-                                <TextBlock x:Name="programUsageTitle" Text="Program usage" FontSize="12" FontWeight="Normal" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="programUsageTitle" Text="{DynamicResource UiProgramUsage}" FontSize="12" FontWeight="Normal" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="telemetryDetailsText" Visibility="Collapsed"/>
                                 <Viewbox x:Name="menuUsageViewport" HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="Both"><local:UsageTelemetryView x:Name="menuUsageView" SingleRow="True" MinHeight="24"/></Viewbox>
                             </StackPanel>
-                            <Button Grid.Column="1" Content="&#x2615;  Buy me a coffee" FontSize="{DynamicResource MenuCoffeeFontSize}" Margin="0,18,0,0" Height="38" Style="{StaticResource PositionActionButton}" Click="BuyMeACoffeeMenuItem_Click"/>
+                            <Button Grid.Column="1" Content="{DynamicResource UiBuyMeACoffee}" FontSize="{DynamicResource MenuCoffeeFontSize}" Margin="0,18,0,0" Height="38" Style="{StaticResource PositionActionButton}" Click="BuyMeACoffeeMenuItem_Click"/>
                         </Grid>
                     </MenuItem.Header>
                 </MenuItem>

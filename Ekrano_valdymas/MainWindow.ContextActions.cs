@@ -42,8 +42,10 @@ public partial class MainWindow
         var title=new OpticallyCenteredText{Text="Appearance",CompactLineBox=true,InkAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Stretch};
         foreach(var pair in new[]{(OpticallyCenteredText.TextFontFamilyProperty,"FontFamily"),(OpticallyCenteredText.TextFontSizeProperty,"FontSize"),(OpticallyCenteredText.TextFontWeightProperty,"FontWeight"),(OpticallyCenteredText.TextBrushProperty,"Foreground")})
             title.SetBinding(pair.Item1,new Binding(pair.Item2){Source=appearanceMenuItem});
+        title.SetResourceReference(OpticallyCenteredText.TextProperty, "UiAppearance");
         header.Children.Add(title);
         dashboardColorsButton=new Button{Content="Colors",Padding=new Thickness(8,2,8,2),Margin=new Thickness(16,0,12,0),Style=uninstallMenuButton.Style};
+        dashboardColorsButton.SetResourceReference(ContentControl.ContentProperty, "UiColors");
         dashboardColorsButton.Click+=ChooseAccentColorButton_Click;
         Grid.SetColumn(dashboardColorsButton,1);header.Children.Add(dashboardColorsButton);
         appearanceMenuItem.HeaderTemplate=null;appearanceMenuItem.Header=header;
@@ -51,6 +53,7 @@ public partial class MainWindow
         skinAllTabs.Checked+=(_,_)=>RefreshSkinAction();skinAllTabs.Unchecked+=(_,_)=>RefreshSkinAction();
         ContextActionVisibility(appearanceMenuItem,dashboardColorsButton);
         ContextActionVisibility(helpMenuRow,uninstallMenuButton);
+        ContextActionVisibility(helpMenuRow,checkUpdatesMenuButton);
     }
     private void RefreshSkinAction()=>skinAllTabs.Visibility=RowActive(skinOptionsMenu)||skinAllTabs.IsChecked==true?Visibility.Visible:Visibility.Hidden;
     private static bool RowActive(MenuItem row)=>row.IsMouseOver||row.IsHighlighted||row.IsKeyboardFocusWithin||row.IsSubmenuOpen;

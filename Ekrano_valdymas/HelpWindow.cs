@@ -39,11 +39,14 @@ internal sealed class HelpWindow : SettingsWindow
             if(DisplayLanguage=="en"&&document=="License")content=content.Split("Lietuviška santrauka",StringSplitOptions.None)[0].TrimEnd();
             if(DisplayLanguage=="en"&&document=="Privacy")content=content.Split("LIETUVIŲ",StringSplitOptions.None)[0].Replace("ENGLISH","").TrimEnd();
             text.Text=content;text.Select(0,0);text.ScrollToHome();
-            title.Text=DisplayLanguage=="lt"?"PAGALBA":"HELP";
-            close.Content=DisplayLanguage=="lt"?"Uždaryti":"Close";
-            Title=DisplayLanguage=="lt"?"BlakiDeck pagalba":"BlakiDeck Help";
+            string help = (string)Application.Current.FindResource("UiHelp");
+            title.Text=help.ToUpper(System.Globalization.CultureInfo.GetCultureInfo(DisplayLanguage));
+            close.SetResourceReference(ContentControl.ContentProperty,"UiClose");
+            Title="BlakiDeck — "+help;
             if(document!=null) {
                 string heading=document switch {"License"=>DisplayLanguage=="lt"?"Licencija":"License","Privacy"=>DisplayLanguage=="lt"?"Privatumas":"Privacy",_=>DisplayLanguage=="lt"?"Komponentų licencijos":"Third-party notices"};
+                if(DisplayLanguage=="ru") heading=document switch {"License"=>"Лицензия","Privacy"=>"Конфиденциальность",_=>"Лицензии компонентов"};
+                if(DisplayLanguage is "de" or "pl" or "es") heading=UiLanguage.Caption(document switch {"License"=>"License","Privacy"=>"Privacy",_=>"Third-party notices"});
                 title.Text=heading;Title="BlakiDeck — "+heading;
             }
         }

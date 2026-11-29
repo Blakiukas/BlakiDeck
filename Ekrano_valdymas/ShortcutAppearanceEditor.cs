@@ -44,14 +44,14 @@ internal static class ShortcutAppearanceEditor
         }
         string selected=presentation is "Text" or "Icon" or "IconText"?presentation:web&&presentation=="Original"?"Original":"IconText";
         var viewGroup=new StackPanel{Margin=new Thickness(4,6,4,8)};
-        viewGroup.Children.Add(new TextBlock{Name="ShortcutViewHeading",Text="View",Margin=new Thickness(0,0,0,8)});
+        viewGroup.Children.Add(new TextBlock{Name="ShortcutViewHeading",Text=UiLanguage.Caption("View"),Margin=new Thickness(0,0,0,8)});
         var view=new StackPanel{Name="ShortcutView",Orientation=Orientation.Horizontal};
         viewGroup.Children.Add(view);
         var choices=new List<CheckBox>();
         void Select(string key){selected=key;foreach(var item in choices)item.IsChecked=Equals(item.Tag,key);}
         void AddView(string key,string label)
         {
-            var check=new CheckBox{Content=label,Tag=key,Foreground=System.Windows.Media.Brushes.White,IsChecked=selected==key,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,12,0)};
+            var check=new CheckBox{Content=UiLanguage.Caption(label),Tag=key,Foreground=System.Windows.Media.Brushes.White,IsChecked=selected==key,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,12,0)};
             check.Click+=(_,_)=>{Select(key);if(web&&key=="Original")iconBox.Text="";UpdatePreview();};choices.Add(check);view.Children.Add(check);
         }
         if(web)AddView("Original","Original");

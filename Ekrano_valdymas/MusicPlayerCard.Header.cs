@@ -42,14 +42,14 @@ public partial class MainWindow
     internal void OpenCardSettings(MusicPlayerCard card,FrameworkElement anchor)
     {
         var menu=NewModuleMenu();
-        var source=new MenuItem{Header="Music source"};menu.Items.Add(source);
+        var source=UiLanguage.Menu(new MenuItem{}, "UiMusicSource");menu.Items.Add(source);
         foreach(var service in Enum.GetValues<MusicService>().Where(s=>s!=MusicService.MusicBee).OrderBy(s=>s==MusicService.Local?0:1))
         {
             var item=new MenuItem{Header=service switch{MusicService.Local=>"Local player — requires Playlist",MusicService.AppleMusic=>"Apple Music",MusicService.AmazonMusic=>"Amazon Music",_=>service.ToString()},IsCheckable=true,IsChecked=selectedMusicService==service};
             item.Click+=(_,_)=>{SetMusicService(service);SaveWindowSettings();};source.Items.Add(item);
         }
         AddDefaultSourceIconOption(source);
-        var font=new MenuItem{Header="Font…"};font.Click+=(_,_)=>CreatePlayerTextEditor().ShowDialog();menu.Items.Add(font);
+        var font=UiLanguage.Menu(new MenuItem{}, "UiFont");font.Click+=(_,_)=>CreatePlayerTextEditor().ShowDialog();menu.Items.Add(font);
         menu.PlacementTarget=anchor;menu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;menu.IsOpen=true;
     }
 }

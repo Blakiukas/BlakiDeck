@@ -291,7 +291,7 @@
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock x:Name="txtTitle" Text="Song"
+                <TextBlock x:Name="txtTitle" Text="{DynamicResource Caption.Song}"
                            Foreground="{DynamicResource PanelTextBrush}"
                            FontSize="24"
                            FontWeight="SemiBold"
@@ -299,7 +299,7 @@
                            TextTrimming="CharacterEllipsis"
                            HorizontalAlignment="Stretch"
                            VerticalAlignment="Bottom"/>
-                <TextBlock x:Name="txtArtist" Grid.Row="1" Text="Artist"
+                <TextBlock x:Name="txtArtist" Grid.Row="1" Text="{DynamicResource Caption.Artist}"
                            Foreground="{DynamicResource PanelTextBrush}"
                            FontSize="19"
                            FontWeight="SemiBold"

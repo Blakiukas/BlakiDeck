@@ -678,9 +678,9 @@ namespace Ekrano_valdymas
                 if (ReferenceEquals(webSettingsMenu, menu)) webSettingsMenu = null;
                 pageActivity?.Invoke();
             };
-            MenuItem enabled = new() { Header = "Zoom enabled", StaysOpenOnClick = true };
-            MenuItem allSites = new() { Header = "All websites", IsCheckable = true, IsChecked = webZoomAllSites, StaysOpenOnClick = true };
-            MenuItem thisSite = new() { Header = "This website only", IsCheckable = true, IsChecked = !webZoomAllSites, StaysOpenOnClick = true };
+            MenuItem enabled = UiLanguage.Menu(new MenuItem{StaysOpenOnClick = true}, "UiZoomEnabled");
+            MenuItem allSites = UiLanguage.Menu(new MenuItem{IsCheckable = true, IsChecked = webZoomAllSites, StaysOpenOnClick = true}, "UiAllWebsites");
+            MenuItem thisSite = UiLanguage.Menu(new MenuItem{IsCheckable = true, IsChecked = !webZoomAllSites, StaysOpenOnClick = true}, "UiThisWebsiteOnly");
             void UpdateHeaders()
             {
                 var toggle=new CheckBox{IsChecked=webZoomEnabled,Foreground=Brushes.WhiteSmoke,ToolTip="Enable website zoom; open the arrow for its scope."};
@@ -716,19 +716,17 @@ namespace Ekrano_valdymas
                 UpdateHeaders(); ApplyWebZoomForCurrentSite(); SaveWebZoomSettings();
             };
             UpdateHeaders();
-            telemetryMenuItem=new MenuItem { ToolTip="Show CPU, GPU, RAM and network usage in this upper toolbar.", Header="Show telemetry",IsCheckable=true,IsChecked=telemetryEnabled,StaysOpenOnClick=true };
+            telemetryMenuItem=new MenuItem { ToolTip="Show CPU, GPU, RAM and network usage in this upper toolbar.", Header=UiLanguage.Caption("Show telemetry"),IsCheckable=true,IsChecked=telemetryEnabled,StaysOpenOnClick=true };
             telemetryMenuItem.Click+=(_,_)=>{TelemetryChanged?.Invoke(telemetryMenuItem.IsChecked);};
             menu.Items.Add(telemetryMenuItem);menu.Items.Add(new Separator());
             menu.Items.Add(enabled);
             enabled.Items.Add(allSites);
             enabled.Items.Add(thisSite);
             menu.Items.Add(new Separator());
-            MenuItem hideBars = new() { Header = "Auto-hide all bars",
-                IsCheckable = true, IsChecked = AutoHideBarsEnabled, StaysOpenOnClick = true,
-                ToolTip = "Hide both bars after 3 seconds. Tap the page to show them." };
-            MenuItem hideTop = new() { Header = "Hide top bar",
-                IsCheckable = true, IsChecked = HideTopBarEnabled, StaysOpenOnClick = true,
-                ToolTip = "Hide only the Web toolbar after 3 seconds. Tap the page to show it." };
+            MenuItem hideBars = UiLanguage.Menu(new MenuItem{IsCheckable = true, IsChecked = AutoHideBarsEnabled, StaysOpenOnClick = true,
+                ToolTip = "Hide both bars after 3 seconds. Tap the page to show them."}, "UiAutoHideAllBars");
+            MenuItem hideTop = UiLanguage.Menu(new MenuItem{IsCheckable = true, IsChecked = HideTopBarEnabled, StaysOpenOnClick = true,
+                ToolTip = "Hide only the Web toolbar after 3 seconds. Tap the page to show it."}, "UiHideTopBar");
             void RefreshHideChoices()
             {
                 hideBars.IsChecked = AutoHideBarsEnabled;

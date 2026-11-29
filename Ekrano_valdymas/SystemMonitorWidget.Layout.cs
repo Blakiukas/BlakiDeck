@@ -55,11 +55,11 @@ public partial class SystemMonitorWidget
     }
     internal MenuItem LayoutOptions()
     {
-        var menu=new MenuItem{Header="Layout",Icon=MainWindow.MonitorMenuIcon("\uE8A9")};
-        var header=new StackPanel{Orientation=Orientation.Horizontal};header.Children.Add(new TextBlock{Text="Layout",VerticalAlignment=VerticalAlignment.Center});
+        var menu=UiLanguage.Menu(new MenuItem{Icon=MainWindow.MonitorMenuIcon("\uE8A9")}, "UiPlainLayout");
+        var header=new StackPanel{Orientation=Orientation.Horizontal};var title=new TextBlock{VerticalAlignment=VerticalAlignment.Center};title.SetResourceReference(TextBlock.TextProperty,"UiPlainLayout");header.Children.Add(title);
         var edit=new Button{Name="EditMonitorLayout",Width=28,Height=26,Margin=new Thickness(12,0,0,0),ToolTip="Edit layout",Tag="NoWindowDrag"};edit.SetResourceReference(StyleProperty,"ModuleOptionsButtonStyle");edit.Content=new OpticallyCenteredText{Text="\uE70F",TextFontFamily=new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),TextFontSize=14,TextBrush=AdaptiveSensorColors.PencilBrush};
         edit.Click+=(_,e)=>{e.Handled=true;menu.IsSubmenuOpen=false;ItemsControl? ancestor=ItemsControl.ItemsControlFromItemContainer(menu);while(ancestor is MenuItem parent){parent.IsSubmenuOpen=false;ancestor=ItemsControl.ItemsControlFromItemContainer(parent);}if(ancestor is ContextMenu context)context.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>CreateLayoutEditor().ShowDialog()));};header.Children.Add(edit);menu.Header=header;
-        void Add(string label,string pattern){var item=new MenuItem{Header=label,IsCheckable=true,IsChecked=GridLayout==null&&SectionLayout==pattern};item.Click+=(_,_)=>SetSections(pattern);menu.Items.Add(item);}
+        void Add(string label,string pattern){var item=new MenuItem{Header=label,IsCheckable=true,IsChecked=GridLayout==null&&SectionLayout==pattern};if(item.TryFindResource("Caption."+label) is string)item.SetResourceReference(MenuItem.HeaderProperty,"Caption."+label);item.Click+=(_,_)=>SetSections(pattern);menu.Items.Add(item);}
         Add("Original layout","");
         if(ViewKey=="full")
         {
@@ -70,7 +70,7 @@ public partial class SystemMonitorWidget
         else if(WideLayout){Add("2×2 · 3 vertical","quad,stack");Add("2 graphs · 2×2","graphs,quad");}
         else {Add("2×2 cards","quad");Add("3 vertical cards","stack");Add("2 graphs","graphs");}
         menu.Items.Add(new Separator());
-        var clear=new MenuItem{Header="Clear layout",Icon=MainWindow.MonitorMenuIcon("\uE74D")};clear.Click+=(_,_)=>ApplyGridLayout(new(GridColumns,12,[]));menu.Items.Add(clear);
+        var clear=UiLanguage.Menu(new MenuItem{Icon=MainWindow.MonitorMenuIcon("\uE74D")}, "UiClearLayout");clear.Click+=(_,_)=>ApplyGridLayout(new(GridColumns,12,[]));menu.Items.Add(clear);
         return menu;
     }
 }

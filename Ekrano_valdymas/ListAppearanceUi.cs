@@ -22,11 +22,11 @@ internal static class ListAppearanceUi
     internal static void SliderRow(ContextMenu menu,string label,string name,double min,double max,double value,Action<double> change,double? defaultValue=null,string? defaultLabel=null)
     {
         var panel=new StackPanel{Orientation=Orientation.Horizontal};
-        var caption=new OpticallyCenteredText{Text=$"{label} · {value:0}",Margin=new Thickness(0,0,12,0),VerticalAlignment=VerticalAlignment.Center,TextFontFamily=new FontFamily("Segoe UI"),TextFontSize=15,TextFontWeight=FontWeights.Normal,InkAlignment=HorizontalAlignment.Left};
+        var caption=new OpticallyCenteredText{Text=$"{UiLanguage.Caption(label)} · {value:0}",Margin=new Thickness(0,0,12,0),VerticalAlignment=VerticalAlignment.Center,TextFontFamily=new FontFamily("Segoe UI"),TextFontSize=15,TextFontWeight=FontWeights.Normal,InkAlignment=HorizontalAlignment.Left};
         caption.SetBinding(OpticallyCenteredText.TextFontSizeProperty,new System.Windows.Data.Binding("FontSize"){Source=menu});caption.SetBinding(OpticallyCenteredText.TextFontFamilyProperty,new System.Windows.Data.Binding("FontFamily"){Source=menu});caption.TextFontWeight=FontWeights.SemiBold;
         var slider=new Slider{Name=name,Minimum=min,Maximum=max,Value=value,TickFrequency=1,IsSnapToTickEnabled=true,Width=145,Height=26,VerticalAlignment=VerticalAlignment.Center,IsMoveToPointEnabled=true};slider.SetResourceReference(FrameworkElement.StyleProperty,"DashboardSlider");
         if(defaultValue is double reference)SliderDefaults.Mark(slider,reference,defaultLabel);
-        slider.ValueChanged+=(_,_)=>{caption.Text=$"{label} · {slider.Value:0}";change(slider.Value);};panel.Children.Add(caption);panel.Children.Add(slider);
+        slider.ValueChanged+=(_,_)=>{caption.Text=$"{UiLanguage.Caption(label)} · {slider.Value:0}";change(slider.Value);};panel.Children.Add(caption);panel.Children.Add(slider);
         var row=new MenuItem{Header=panel,StaysOpenOnClick=true};row.SetResourceReference(FrameworkElement.StyleProperty,"MiniMenuItemStyle");menu.Items.Add(row);
     }
     internal static bool PickColor(Window owner,Color initial,Action<Color> preview,out Color selected,Color? defaultColor=null,Action<bool>? defaultChanged=null)

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
@@ -20,17 +20,14 @@ internal sealed class AboutWindow:SettingsWindow
   DialogWorkArea.Attach(this,540,360,deferDuringNativeMoveResize:true);
   Content=new Border{CornerRadius=new CornerRadius(14),Background=DocumentAppearance.Background,BorderBrush=DocumentAppearance.Border,BorderThickness=new Thickness(1),Child=panel};
   var header=new Border{Background=Brushes.Transparent,MinHeight=78,Padding=new Thickness(24,18,24,12)};
-  var headerGrid=new Grid();headerGrid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});headerGrid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-  var headerContent=new DockPanel();headerGrid.Children.Add(headerContent);header.Child=headerGrid;DockPanel.SetDock(header,Dock.Top);panel.Children.Add(header);
-  var close=MacroUi.Button("Close",(_,_)=>Close());close.Width=100;close.Height=44;close.Margin=new Thickness(16,0,0,0);close.IsCancel=true;DockPanel.SetDock(close,Dock.Right);headerContent.Children.Add(close);
-  var choice=new LanguageSwitch(DisplayLanguage){VerticalAlignment=VerticalAlignment.Center};DockPanel.SetDock(choice,Dock.Right);headerContent.Children.Add(choice);
-  var changes=MacroUi.Button("Changes",(_,_)=>{});changes.Name="AboutChanges";changes.MinWidth=108;changes.Height=44;changes.Margin=new Thickness(12,0,16,0);DockPanel.SetDock(changes,Dock.Right);headerContent.Children.Add(changes);
+  var headerContent=new DockPanel();header.Child=headerContent;DockPanel.SetDock(header,Dock.Top);panel.Children.Add(header);
+  var close=MacroUi.Button("Close",(_,_)=>Close());close.MinWidth=80;close.Height=44;close.Margin=new Thickness(16,0,0,0);close.IsCancel=true;DockPanel.SetDock(close,Dock.Right);headerContent.Children.Add(close);
+  var changes=MacroUi.Button("Changes",(_,_)=>{});changes.Name="AboutChanges";changes.MinWidth=80;changes.Height=44;changes.Margin=new Thickness(12,0,0,0);DockPanel.SetDock(changes,Dock.Right);headerContent.Children.Add(changes);
   var titleHost=new DockPanel();headerContent.Children.Add(titleHost);
   var back=MacroUi.Button("",(_,_)=>{});back.Name="AboutBack";back.Width=44;back.Height=44;back.Margin=new Thickness(0,0,12,0);back.Visibility=Visibility.Collapsed;
   back.Content=new System.Windows.Shapes.Path{Data=Geometry.Parse("M 12,1 L 3,10 L 12,19 M 3,10 L 23,10"),Stroke=Brushes.White,StrokeThickness=2,Width=24,Height=20,Stretch=Stretch.Uniform};
   DockPanel.SetDock(back,Dock.Left);titleHost.Children.Add(back);
   var title=new OpticallyCenteredText{Text="BlakiDeck",TextFontFamily=new FontFamily("Segoe UI"),TextFontSize=28,TextFontWeight=FontWeights.SemiBold,TextBrush=Brushes.White,Height=42,InkAlignment=HorizontalAlignment.Left};titleHost.Children.Add(title);
-  header.SizeChanged+=(_,_)=>{bool narrow=header.ActualWidth<720;if(narrow&&headerContent.Children.Contains(titleHost)){headerContent.Children.Remove(titleHost);headerGrid.Children.Add(titleHost);Grid.SetRow(headerContent,1);}else if(!narrow&&headerGrid.Children.Contains(titleHost)){headerGrid.Children.Remove(titleHost);headerContent.Children.Add(titleHost);Grid.SetRow(headerContent,0);}};
   var body=new StackPanel();
   var version=new TextBlock{Name="AboutVersion",FontSize=14,Foreground=Brushes.LightGray,Margin=new Thickness(0,0,0,16)};body.Children.Add(version);
   var updates=MacroUi.Button("Check for updates…",async (_,_)=>await ApplicationUpdates.CheckAsync(this,true));updates.HorizontalAlignment=HorizontalAlignment.Left;body.Children.Add(updates);
@@ -58,7 +55,7 @@ internal sealed class AboutWindow:SettingsWindow
   var support=new StackPanel{Margin=new Thickness(14)};
   support.Children.Add(new TextBox{Text="Questions, problems or suggestions? Get in touch — I'll do my best to help.",TextWrapping=TextWrapping.Wrap,IsReadOnly=true,BorderThickness=new Thickness(0),Padding=new Thickness(0),Background=Brushes.Transparent,Foreground=Brushes.White});
   var line=new DockPanel{Margin=new Thickness(0,12,0,0)};
-  var copy=MacroUi.Button("Copy",(_,_)=>{});copy.Width=90;copy.MinHeight=34;copy.Margin=new Thickness(12,0,0,0);copy.Click+=(_,_)=>{try{Clipboard.SetText(SupportEmail);copy.Content=DisplayLanguage=="lt"?"Nukopijuota":"Copied";}catch{copy.Content=DisplayLanguage=="lt"?"Kartoti":"Try again";}};DockPanel.SetDock(copy,Dock.Right);line.Children.Add(copy);
+  var copy=MacroUi.Button("Copy",(_,_)=>{});copy.MinWidth=90;copy.MinHeight=34;copy.Margin=new Thickness(12,0,0,0);copy.Click+=(_,_)=>{try{Clipboard.SetText(SupportEmail);copy.Content=DisplayLanguage=="lt"?"Nukopijuota":"Copied";}catch{copy.Content=DisplayLanguage=="lt"?"Kartoti":"Try again";}};DockPanel.SetDock(copy,Dock.Right);line.Children.Add(copy);
   line.Children.Add(new TextBox{Text=SupportEmail,IsReadOnly=true,BorderThickness=new Thickness(0),Background=Brushes.Transparent,Foreground=Brushes.White,VerticalContentAlignment=VerticalAlignment.Center,FontSize=16});support.Children.Add(line);
   var supportFrame=new Border{Background=Brushes.Transparent,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Child=support};
   supportFrame.SetResourceReference(Border.BorderBrushProperty,"ActionAccentBrush");
@@ -75,7 +72,7 @@ internal sealed class AboutWindow:SettingsWindow
   }
   void Translate()
   {
-   DisplayLanguage=choice.SelectedLanguage;bool lt=DisplayLanguage=="lt";
+   bool lt=DisplayLanguage=="lt";
    changes.Content=lt?"Pakeitimai":"Changes";updates.Content=ApplicationUpdates.AvailableVersion is {} available ? (lt?$"Atnaujinti į {available}…":$"Update to {available}…") : (lt?"Tikrinti atnaujinimus…":"Check for updates…");
    Title=showingChanges?(lt?"Pakeitimai":"Changes"):(lt?"Apie BlakiDeck":"About BlakiDeck");title.Text=Title;close.Content=lt?"Uždaryti":"Close";
    back.ToolTip=lt?"Atgal į Apie":"Back to About";System.Windows.Automation.AutomationProperties.SetName(back,back.ToolTip.ToString());history.SetLanguage(DisplayLanguage);
@@ -86,10 +83,33 @@ internal sealed class AboutWindow:SettingsWindow
    prose.Text=string.Join(Environment.NewLine+Environment.NewLine,lt?AboutText.Lithuanian:paragraphs);
    ((TextBox)support.Children[0]).Text=lt?AboutText.LithuanianSupport:"Questions, problems or suggestions? Get in touch — I'll do my best to help.";
    copy.Content=lt?"Kopijuoti":"Copy";
+   if(DisplayLanguage=="ru") {
+    changes.Content="Изменения";
+    updates.Content=ApplicationUpdates.AvailableVersion is {} newer?$"Обновить до {newer}…":"Проверить обновления…";
+    Title=showingChanges?"Изменения":"О BlakiDeck";title.Text=Title;close.Content="Закрыть";back.ToolTip="Назад";
+    version.Text="Версия "+typeof(AboutWindow).Assembly.GetName().Version?.ToString(3);
+    legalSummary.Text="Бесплатное приложение с открытым исходным кодом под лицензией MIT. Все функции доступны для личного и коммерческого использования. Пожертвования добровольны.";
+    license.Content="Лицензия";privacy.Content="Конфиденциальность";notices.Content="Лицензии компонентов";
+    relatedDescription.Text="Моё другое приложение BlakiBridge помогает перемещать указатель между мониторами разных размеров и разрешений.\n";
+    prose.Text="BlakiDeck — модульная панель для сенсорного экрана и мыши. На каждой из одиннадцати доступных вкладок можно настроить расположение модулей, выбрать тему или заменить вкладку ярлыком, датчиком, макросом или часами.\n\nНа панели можно разместить системный монитор, музыкальный плеер, погоду, веб-сайты и элементы управления OBS, Philips Hue и Airthings. Панель можно закрепить у края экрана или свернуть до вкладок.\n\nАвтор — Blakiukas.";
+    ((TextBox)support.Children[0]).Text="Есть вопросы или предложения? Напишите мне.";copy.Content="Копировать";
+   }
+   if(DisplayLanguage is "de" or "pl" or "es")
+   {
+    changes.Content=UiLanguage.Caption("Changes");
+    updates.Content=ApplicationUpdates.AvailableVersion is {} release ? string.Format(UiLanguage.Caption("Update to {0}…"),release) : UiLanguage.Caption("Check for updates…");
+    Title=UiLanguage.Caption(showingChanges?"Changes":"About BlakiDeck");title.Text=Title;
+    close.Content=UiLanguage.Caption("Close");back.ToolTip=UiLanguage.Caption("Back");
+    System.Windows.Automation.AutomationProperties.SetName(back,(string)back.ToolTip);
+    version.Text=UiLanguage.Caption("Version")+" "+typeof(AboutWindow).Assembly.GetName().Version?.ToString(3);
+    legalSummary.Text=UiLanguage.Caption("AboutLicense");relatedDescription.Text=UiLanguage.Caption("AboutBridge")+Environment.NewLine;
+    prose.Text=UiLanguage.Caption("AboutOverview");((TextBox)support.Children[0]).Text=UiLanguage.Caption("AboutSupport");
+    license.Content=UiLanguage.Caption("License");privacy.Content=UiLanguage.Caption("Privacy");notices.Content=UiLanguage.Caption("Third-party notices");copy.Content=UiLanguage.Caption("Copy");
+   }
    if(IsLoaded)Dispatcher.BeginInvoke(new Action(FitContent),System.Windows.Threading.DispatcherPriority.Loaded);
   }
   changes.Click+=(_,_)=>SwitchView(true);back.Click+=(_,_)=>SwitchView(false);
-  choice.SelectionChanged+=(_,_)=>Translate();Translate();
+  Translate();
   panel.Children.Add(scroll);
   history.AddHandler(Expander.ExpandedEvent,new RoutedEventHandler((_,_)=>Dispatcher.BeginInvoke(new Action(FitContent))));
   history.AddHandler(Expander.CollapsedEvent,new RoutedEventHandler((_,_)=>Dispatcher.BeginInvoke(new Action(FitContent))));

@@ -4,7 +4,7 @@ Main menu and windows
 
 Right-click an empty area of the application to open the main menu. Left-click an empty area to close it. Module settings are available through each module's gear button.
 Fit monitor fits the dashboard to the monitor. Top and Bottom move it to the corresponding edge. Restore returns to the window size and position saved before fitting. Always on top keeps the window above other windows.
-About and Help offer EN and LT. Changing this choice also changes other open information windows and is used by newly opened ones until BlakiDeck closes. It does not change the language of the entire application.
+Choose English, Lietuvių, Русский, Deutsch, Polski, Español under Language, just below Help in the main menu. BlakiDeck remembers your choice.
 
 Tabs and modules
 

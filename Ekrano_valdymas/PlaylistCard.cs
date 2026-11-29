@@ -112,17 +112,17 @@ internal sealed class PlaylistCard : UserControl
     internal ContextMenu Options()
     {
         var menu=ListAppearanceUi.Create(this);menu.PlacementTarget=this;
-        void Item(string label,Action action){var item=new MenuItem{Header=label};item.SetResourceReference(StyleProperty,"MiniMenuItemStyle");item.Click+=(_,_)=>action();menu.Items.Add(item);}
+        void Item(string label,Action action){var item=new MenuItem{Header=UiLanguage.Caption(label)};item.SetResourceReference(StyleProperty,"MiniMenuItemStyle");item.Click+=(_,_)=>action();menu.Items.Add(item);}
         Item("Add files…",async()=>{var dialog=new OpenFileDialog{Multiselect=true,Filter="Audio|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.wma;*.ogg|All files|*.*"};if(dialog.ShowDialog(Window.GetWindow(this))==true){preview=false;await local.AddAsync(dialog.FileNames);}});
         Item("Clear playlist",ClearPlaylist);
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,Width=300};
-        foreach(var entry in menu.Items.OfType<MenuItem>().ToArray()){menu.Items.Remove(entry);var button=new Button{Content=entry.Header,Width=146,Margin=new Thickness(2,0,2,0),Padding=new Thickness(8,3,8,3),Style=menu.TryFindResource("PositionActionButton") as Style};button.Click+=(_,_)=>{menu.IsOpen=false;entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));};actions.Children.Add(button);}
+        var actions=new StackPanel{Orientation=Orientation.Horizontal};
+        foreach(var entry in menu.Items.OfType<MenuItem>().ToArray()){menu.Items.Remove(entry);var button=new Button{Content=entry.Header,MinWidth=146,Margin=new Thickness(2,0,2,0),Padding=new Thickness(8,3,8,3),Style=menu.TryFindResource("PositionActionButton") as Style};button.Click+=(_,_)=>{menu.IsOpen=false;entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));};actions.Children.Add(button);}
         var actionRow=new MenuItem{Header=actions,StaysOpenOnClick=true};actionRow.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(actionRow);
         menu.Items.Add(new Separator());
         void Change(PlaylistSettings value){if(Window.GetWindow(this) is MainWindow main)main.SavePlaylistAppearance(this,value);else ApplyAppearance(value);}
-        menu.Items.Add(new MenuItem{Header="Layout",IsEnabled=false});
+        menu.Items.Add(UiLanguage.Menu(new MenuItem{IsEnabled=false}, "UiPlainLayout"));
         var layouts=new List<MenuItem>();
-        foreach(var name in new[]{"Modern","Winamp style"}){var item=new MenuItem{Header=name,IsCheckable=true,IsChecked=Appearance.Layout==name,StaysOpenOnClick=true};item.Click+=(_,_)=>{Change(Appearance with{Layout=name});foreach(var choice in layouts)choice.IsChecked=Equals(choice.Header,name);};layouts.Add(item);menu.Items.Add(item);}
+        foreach(var name in new[]{"Modern","Winamp style"}){var item=new MenuItem{Header=UiLanguage.Caption(name),Tag=name,IsCheckable=true,IsChecked=Appearance.Layout==name,StaysOpenOnClick=true};item.Click+=(_,_)=>{Change(Appearance with{Layout=name});foreach(var choice in layouts)choice.IsChecked=Equals(choice.Tag,name);};layouts.Add(item);menu.Items.Add(item);}
         menu.Items.Add(new Separator());
         ListAppearanceUi.SliderRow(menu,"Text size","PlaylistTitleSize",12,32,Appearance.Size(IsEmbedded),v=>Change(Appearance with{TitleSize=v}),new PlaylistSettings().Size(IsEmbedded));
         ListAppearanceUi.SliderRow(menu,"Spacing","PlaylistRowGap",0,32,Appearance.Gap,v=>Change(Appearance with{RowGap=v}));

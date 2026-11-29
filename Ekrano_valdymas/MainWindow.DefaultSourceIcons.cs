@@ -19,6 +19,7 @@ public partial class MainWindow
         var label=new OpticallyCenteredText{Name="DefaultSourceIconsLabel",Text="Auto icons",TextFontFamily=ContextMenu.FontFamily,TextFontWeight=FontWeights.SemiBold,
             InkAlignment=HorizontalAlignment.Left,CompactLineBox=true,MinHeight=24,ToolTip=new ToolTip{Content=new TextBlock{Text="Changes this tab's icon with the music source.\nChoosing your own tab icon turns this off.",TextWrapping=TextWrapping.Wrap,MaxWidth=320}}};
         label.SetBinding(OpticallyCenteredText.TextFontSizeProperty,new System.Windows.Data.Binding("FontSize"){Source=automatic});
+        label.SetResourceReference(OpticallyCenteredText.TextProperty,"UiAutoIcons");
         automatic.Header=label;
         automatic.Click+=(_,_)=>quickLaunchBar.SetDefaultSourceIcon(activeDashboardLayoutTab,automatic.IsChecked,selectedMusicService);
         automatic.Loaded+=(_,_)=>automatic.IsChecked=quickLaunchBar.UsesDefaultSourceIcon(activeDashboardLayoutTab);

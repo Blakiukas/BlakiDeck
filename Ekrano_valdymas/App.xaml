@@ -135,7 +135,7 @@
         <Style TargetType="Slider" BasedOn="{StaticResource DashboardSlider}"/>
         <Style x:Key="DashboardDialogButton" TargetType="Button">
             <Setter Property="ContentTemplateSelector" Value="{StaticResource ButtonTextTemplateSelector}"/>
-            <Setter Property="Width" Value="92"/><Setter Property="Height" Value="34"/>
+            <Setter Property="MinWidth" Value="92"/><Setter Property="Height" Value="34"/>
             <Setter Property="FontFamily" Value="{StaticResource TekoFont}"/>
             <Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#22FFFFFF"/>

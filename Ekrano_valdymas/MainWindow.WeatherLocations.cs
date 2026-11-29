@@ -40,6 +40,15 @@ public partial class MainWindow
         if(weatherNameRowGrid==null)return;
         double factor=1.56*menuTextPercent/100; double font=19.6*factor; double height=Application.Current.TryFindResource("UnifiedMenuRowHeight") is double h?h:40;
         double label=126*factor,input=204*factor,action=80*factor,clear=34;
+        double WidthOf(string text,FontFamily family,FontWeight weight) =>
+            new FormattedText(text,System.Globalization.CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,
+                new Typeface(family,FontStyles.Normal,weight,FontStretches.Normal),font,Brushes.White,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
+        foreach(var button in new[]{cityApplyButton,coordinatesApplyButton,weatherRenameButton})
+            if(button.Content is string caption)action=Math.Max(action,Math.Ceiling(WidthOf(caption,button.FontFamily,button.FontWeight)+32));
+        foreach(var row in new[]{cityRowGrid,coordinatesRowGrid,weatherNameRowGrid})
+            foreach(var text in row.Children.OfType<TextBlock>())
+                label=Math.Max(label,Math.Ceiling(WidthOf(text.Text,text.FontFamily,text.FontWeight)+16));
         double width=label+input+action+clear;
         foreach(var row in new[]{cityRowGrid,coordinatesRowGrid,weatherNameRowGrid}){
             row.Width=width;

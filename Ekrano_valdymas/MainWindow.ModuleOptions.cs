@@ -8,13 +8,13 @@ public partial class MainWindow
     private readonly Dictionary<MenuItem, ContextMenu> moduleOptionMenus = new();
     private ContextMenu? shortcutOptions, weatherOptions, webOptions, sensorOptions;
     private ContextMenu? openModuleOptions;
-    private readonly MenuItem playerOptionsMenu = new() { Header="Player" };
-    private readonly MenuItem skinOptionsMenu = new() { Header="Skin", ToolTip="Dashboard background. Hardware players and VU keep their controls." };
-    private readonly MenuItem noPanelSkinMenu = new() { Header="No skin", Tag="none", IsCheckable=true, StaysOpenOnClick=true };
-    private readonly MenuItem playerDimMenu = new() { Header="Auto dimming", ToolTip="Dim the player after playback stops." };
-    private readonly MenuItem volumeLightMenu = new() { Header="Knob backlight", ToolTip="Color and brightness. Stays on while player power is on." };
-    private readonly MenuItem volumeColorMenu = new() { Header="Color…" };
-    private readonly MenuItem volumeFollowColorMenu = new() { Header="Follow PLAY color", IsCheckable=true, StaysOpenOnClick=true };
+    private readonly MenuItem playerOptionsMenu = UiLanguage.Menu(new MenuItem{}, "UiPlayer");
+    private readonly MenuItem skinOptionsMenu = UiLanguage.Menu(new MenuItem{ToolTip="Dashboard background. Hardware players and VU keep their controls."}, "UiSkin");
+    private readonly MenuItem noPanelSkinMenu = UiLanguage.Menu(new MenuItem{Tag="none", IsCheckable=true, StaysOpenOnClick=true}, "UiNoSkin");
+    private readonly MenuItem playerDimMenu = UiLanguage.Menu(new MenuItem{ToolTip="Dim the player after playback stops."}, "UiAutoDimming");
+    private readonly MenuItem volumeLightMenu = UiLanguage.Menu(new MenuItem{ToolTip="Color and brightness. Stays on while player power is on."}, "UiKnobBacklight");
+    private readonly MenuItem volumeColorMenu = UiLanguage.Menu(new MenuItem{}, "UiColor");
+    private readonly MenuItem volumeFollowColorMenu = UiLanguage.Menu(new MenuItem{IsCheckable=true, StaysOpenOnClick=true}, "UiFollowPLAYColor");
     private void SetPlayerMenuContext(bool enabled)
     {
         playerOptionsMenu.Visibility=musicConsoleEnabled || selectedModules.Any(m=>m is ModuleKind.Music or ModuleKind.MusicPlayerCard)
@@ -63,12 +63,12 @@ public partial class MainWindow
         var layouts = (MenuItem)showModuleTitlesMenuItem.Parent;
         musicModuleMenu.Items.Remove(musicConsoleMenuItem);
         var musicOptions=MoveModuleMenu(musicModuleMenu);
-        var skin=musicOptions.Items.OfType<MenuItem>().First(i=>Equals(i.Header,"Wide player skin"));
+        var skin=widePlayerSkinGroup;
         musicOptions.Items.Remove(skin);
         var dimRows=musicOptions.Items.OfType<MenuItem>().Where(i=>i.Tag is string t&&int.TryParse(t,out _)).ToArray();
-        var dimLabel=musicOptions.Items.OfType<MenuItem>().First(i=>Equals(i.Header,"Auto dimming after playback stops"));
+        var dimLabel=playerDimmingLabel;
         musicOptions.Items.Remove(dimLabel);
-        var off=new MenuItem{Header="Off",Tag="0",IsCheckable=true,StaysOpenOnClick=true};off.Click+=MusicDimDelay_Click;playerDimMenu.Items.Add(off);
+        var off=UiLanguage.Menu(new MenuItem{Tag="0",IsCheckable=true,StaysOpenOnClick=true}, "UiOff");off.Click+=MusicDimDelay_Click;playerDimMenu.Items.Add(off);
         foreach(var row in dimRows){musicOptions.Items.Remove(row);playerDimMenu.Items.Add(row);}
         // Keep one owner for these controls; the main Player submenu is the entry point.
         while(musicOptions.Items.Count>0){var item=musicOptions.Items[0];musicOptions.Items.RemoveAt(0);playerOptionsMenu.Items.Add(item);}
@@ -82,6 +82,7 @@ public partial class MainWindow
             volumeLightMenu.Items.Add(row);
         }
         var startupPower=new MenuItem{Header="Power on at startup",IsCheckable=true,StaysOpenOnClick=true,ToolTip="Start this tab's player switched on. Does not start music playback; the power button still works normally."};
+        startupPower.SetResourceReference(MenuItem.HeaderProperty,"UiPowerOnAtStartup");
         startupPower.Click+=(_,_)=>{selectedPlayerSettings.PowerOnAtStartup=startupPower.IsChecked;SaveWindowSettings();};
         playerOptionsMenu.SubmenuOpened+=(_,_)=>startupPower.IsChecked=selectedPlayerSettings.PowerOnAtStartup;
         playerOptionsMenu.Items.Add(startupPower);
@@ -89,7 +90,7 @@ public partial class MainWindow
         InitializePlayerTextMenu();
         playerOptionsMenu.SubmenuOpened+=(_,_)=>{ApplyMusicDimSettings();UpdateVolumeLightChecks();};
         ContextMenu.Items.Insert(ContextMenu.Items.IndexOf(layouts)+1,playerOptionsMenu);
-        var appearance=ContextMenu.Items.OfType<MenuItem>().First(i=>Equals(i.Header,"Appearance"));
+        var appearance=appearanceMenuItem;
         DetachMenu(darkPanelMetalMenu);DetachMenu(powderBlackPanelMetalMenu);DetachMenu(rustIronPanelMetalMenu);DetachMenu(brushedLightPanelMetalMenu);DetachMenu(carbonPanelMetalMenu);DetachMenu(militarityPanelMetalMenu);DetachMenu(lightPanelMetalMenu);
         skinOptionsMenu.Items.Add(powderBlackPanelMetalMenu);skinOptionsMenu.Items.Add(darkPanelMetalMenu);skinOptionsMenu.Items.Add(rustIronPanelMetalMenu);skinOptionsMenu.Items.Add(brushedLightPanelMetalMenu);skinOptionsMenu.Items.Add(carbonPanelMetalMenu);skinOptionsMenu.Items.Add(militarityPanelMetalMenu);skinOptionsMenu.Items.Add(lightPanelMetalMenu);skinOptionsMenu.Items.Add(noPanelSkinMenu);
         noPanelSkinMenu.Click+=PanelMetal_Click;
@@ -137,7 +138,30 @@ public partial class MainWindow
         var dialog=new AboutWindow(){Owner=this};dialog.ShowDialog();
 
     }
+    private async void CheckUpdatesMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        ContextMenu.IsOpen = false;
+        await ApplicationUpdates.CheckAsync(this, true);
+    }
+
     private void HelpMenuItem_Click(object sender,RoutedEventArgs e) => new HelpWindow{Owner=this}.ShowDialog();
+
+    private void UiLanguageMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in ((MenuItem)sender).Items.OfType<MenuItem>())
+            item.IsChecked = Equals(item.Tag, UiLanguage.Code);
+    }
+
+    private void UiLanguage_Click(object sender, RoutedEventArgs e)
+    {
+        var item = (MenuItem)sender;
+        try { UiLanguage.Apply((string)item.Tag, true); ApplyMenuTextSizes(); }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, error.Message, "BlakiDeck");
+        }
+        item.IsChecked = Equals(item.Tag, UiLanguage.Code);
+    }
     private AnalogVuCard CreateAnalogVuCard()
     {
         var card=new AnalogVuCard(visualizerAudio);
@@ -182,7 +206,7 @@ public partial class MainWindow
         if (module is WeatherWidget) UpdateWeatherSourceStatus();
         if (menu == null) {
             menu = NewModuleMenu();
-            if (module is OBSWidget) menu.Items.Add(new MenuItem { Header = "Hotkeys are configured in OBS", IsEnabled = false });
+            if (module is OBSWidget) menu.Items.Add(UiLanguage.Menu(new MenuItem{IsEnabled = false}, "UiHotkeysAreConfiguredInOBS"));
         }
         anchor.ContextMenu = menu;
         menu.PlacementTarget = anchor; menu.Placement = PlacementMode.Bottom;

@@ -23,16 +23,16 @@
                         <local:OpticallyCenteredText Text="&#xE8B2;" TextFontFamily="Segoe MDL2 Assets" TextFontSize="25" TextFontWeight="Normal"
                                    TextBrush="{DynamicResource SystemMonitorBrush}"/>
                     </Grid>
-                    <local:OpticallyCenteredText Tag="ModuleTitle" Text="SYSTEM MONITOR" TextBrush="{DynamicResource ModuleTitleBrush}"
+                    <local:OpticallyCenteredText Tag="ModuleTitle" Text="{DynamicResource Caption.SYSTEM MONITOR}" TextBrush="{DynamicResource ModuleTitleBrush}"
                                TextFontFamily="{StaticResource TekoFont}" TextFontSize="27"
                                TextFontWeight="Bold" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel x:Name="presetButtons" Orientation="Horizontal" Margin="8,0,8,0"/>
-                    <TextBlock x:Name="monitorDragHint" Text="DRAG TO REORDER" Foreground="{DynamicResource PanelTextBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,10,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="monitorDragHint" Text="{DynamicResource Caption.DRAG TO REORDER}" Foreground="{DynamicResource PanelTextBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,10,0" Visibility="Collapsed"/>
                     <Button x:Name="pcInformationButton" Width="38" Height="36" Padding="0" Margin="0,0,6,0"
                             Style="{StaticResource ModuleOptionsButtonStyle}" VerticalAlignment="Center"
-                            Tag="NoWindowDrag" ToolTip="PC specifications" AutomationProperties.Name="PC specifications"
+                            Tag="NoWindowDrag" ToolTip="{DynamicResource Caption.PC specifications}" AutomationProperties.Name="PC specifications"
                             Click="PcInformation_Click">
                         <local:OpticallyCenteredText Text="&#xE946;" TextFontFamily="Segoe MDL2 Assets" TextFontSize="20"
                             Width="20" Height="20" TextBrush="{DynamicResource PanelTextBrush}" IsHitTestVisible="False"/>
@@ -50,7 +50,7 @@
                     <DataTemplate>
                         <Border Margin="5" Background="{DynamicResource ModuleCardSurfaceBrush}" CornerRadius="12"
                                 BorderBrush="#28FFFFFF" BorderThickness="1" Cursor="Hand"
-                                AllowDrop="True" ToolTip="Drag to exchange; right-click for sensor and graph options; wheel to zoom; double-click to reset"
+                                AllowDrop="True" ToolTip="{DynamicResource Label.Dragtoexchangerightclickforsensorandgraphoptionswheeltozoomdoubleclicktoreset}"
                                 LostTouchCapture="Metric_LostTouchCapture" PreviewTouchDown="Metric_TouchDown" PreviewTouchMove="Metric_TouchMove" PreviewTouchUp="Metric_TouchUp"
                                 PreviewMouseLeftButtonDown="Metric_PreviewMouseLeftButtonDown"
                                 LostMouseCapture="Metric_LostMouseCapture" PreviewMouseMove="Metric_PreviewMouseMove" PreviewMouseLeftButtonUp="Metric_PreviewMouseLeftButtonUp"

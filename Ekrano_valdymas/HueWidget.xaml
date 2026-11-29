@@ -167,35 +167,35 @@
                 <Button x:Name="allLightsOffButton" Grid.Column="2" VerticalAlignment="Center"
                         Style="{StaticResource ModuleOptionsButtonStyle}" Tag="NoWindowDrag"
                         Width="160" Height="36" Padding="8,0" FontFamily="{StaticResource TekoFont}" FontWeight="Bold" FontSize="19" Visibility="Collapsed"
-                        Content="All lights off" ToolTip="Turn selected lights off"
+                        Content="{DynamicResource Caption.All lights off}" ToolTip="{DynamicResource Caption.Turn selected lights off}"
                         Foreground="{DynamicResource PanelTextBrush}"
                         Click="AllLightsOff_Click"/>
-                <local:ModuleOptionsButton Grid.Column="3" ToolTip="Edit lights" AutomationProperties.Name="Edit lights"/>
+                <local:ModuleOptionsButton Grid.Column="3" ToolTip="{DynamicResource Caption.Edit lights}" AutomationProperties.Name="Edit lights"/>
             </Grid>
             <Border Grid.Row="1" Background="{DynamicResource PanelDividerBrush}"/>
             <Grid x:Name="selectionActions" Grid.Row="2" Margin="0,10,0,0" Visibility="Collapsed">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="76"/><ColumnDefinition Width="76"/></Grid.ColumnDefinitions>
-                <local:OpticallyCenteredText Text="Choose rooms controlled by this dashboard" TextFontFamily="{StaticResource TekoFont}" TextFontSize="22" TextBrush="{DynamicResource PanelTextBrush}" InkAlignment="Left" Ellipsis="True" Margin="0,0,8,0"/>
+                <local:OpticallyCenteredText Text="{DynamicResource Caption.Choose rooms controlled by this dashboard}" TextFontFamily="{StaticResource TekoFont}" TextFontSize="22" TextBrush="{DynamicResource PanelTextBrush}" InkAlignment="Left" Ellipsis="True" Margin="0,0,8,0"/>
                 <Button Grid.Column="1" Style="{StaticResource HueButton}" Height="36" Margin="0,0,6,0" Padding="4,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="{DynamicResource PanelTextBrush}" Background="{DynamicResource ModuleCardSurfaceBrush}" Click="CancelRoomSelection_Click">
-                    <local:OpticallyCenteredText Text="Cancel" TextFontFamily="{StaticResource TekoFont}" TextFontSize="20.7" TextFontWeight="Bold" TextBrush="{DynamicResource PanelTextBrush}"/>
+                    <local:OpticallyCenteredText Text="{DynamicResource Caption.Cancel}" TextFontFamily="{StaticResource TekoFont}" TextFontSize="20.7" TextFontWeight="Bold" TextBrush="{DynamicResource PanelTextBrush}"/>
                 </Button>
                 <Button x:Name="saveRoomSelectionButton" Grid.Column="2" Style="{StaticResource HueButton}" Height="36" Padding="4,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Foreground="White" Background="{DynamicResource ActionFillBrush}" BorderBrush="{DynamicResource ActionAccentBrush}" Click="EditRoomsButton_Click">
-                    <local:OpticallyCenteredText Text="Save" TextFontFamily="{StaticResource TekoFont}" TextFontSize="20.7" TextFontWeight="Bold" TextBrush="White"/>
+                    <local:OpticallyCenteredText Text="{DynamicResource Caption.Save}" TextFontFamily="{StaticResource TekoFont}" TextFontSize="20.7" TextFontWeight="Bold" TextBrush="White"/>
                 </Button>
             </Grid>
             <StackPanel x:Name="setupPanel" Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Width="360">
-                <TextBlock x:Name="statusText" Text="No Hue Bridge connected"
+                <TextBlock x:Name="statusText" Text="{DynamicResource Caption.No Hue Bridge connected}"
                            Foreground="{DynamicResource PanelTextBrush}" FontSize="22" FontWeight="SemiBold"
                            TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,18"/>
                 <ComboBox x:Name="bridgePicker" Height="48" Margin="0,0,0,12"
                           Visibility="Collapsed" FontSize="17"
                           SelectionChanged="BridgePicker_SelectionChanged"/>
-                <Button x:Name="discoverButton" Content="FIND HUE BRIDGE" Height="48"
+                <Button x:Name="discoverButton" Content="{DynamicResource Caption.FIND HUE BRIDGE}" Height="48"
                         Style="{StaticResource HueButton}" FontSize="24"
                         Foreground="White" Background="{DynamicResource ActionFillBrush}" BorderBrush="{DynamicResource ActionAccentBrush}"
                         BorderThickness="1.5" Click="DiscoverButton_Click"/>
-                <Button x:Name="connectButton" Content="RETRY PAIRING" Height="58" Margin="0,12,0,0"
+                <Button x:Name="connectButton" Content="{DynamicResource Caption.RETRY PAIRING}" Height="58" Margin="0,12,0,0"
                         Visibility="Collapsed" Style="{StaticResource HueButton}"
                         FontSize="24" Foreground="White"
                         Background="#FF604020" BorderBrush="#A0FF8A00" BorderThickness="1.5"

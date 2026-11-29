@@ -160,7 +160,7 @@ public partial class QuickLaunchBar
         tabHoldTimer.Tick+=(_,_)=>{tabHoldTimer.Stop();if(heldTab==null||_tabDragStarted)return;_tabTouchDevice?.Capture(null);_tabTouchDevice=null;_pressedTab=null;OpenTabEditor(int.Parse((string)heldTab.Tag));};
         foreach(var b in editableTabBorders)
         {
-            var menu=new ContextMenu();menu.SetResourceReference(FrameworkElement.StyleProperty,"MiniContextMenuStyle");var edit=new MenuItem{Header="Edit"};edit.SetResourceReference(FrameworkElement.StyleProperty,"MiniMenuItemStyle");edit.Click+=(_,_)=>OpenTabEditor(int.Parse((string)b.Tag));menu.Items.Add(edit);b.ContextMenu=menu;
+            var menu=new ContextMenu();menu.SetResourceReference(FrameworkElement.StyleProperty,"MiniContextMenuStyle");var edit=UiLanguage.Menu(new MenuItem{}, "UiEdit");edit.SetResourceReference(FrameworkElement.StyleProperty,"MiniMenuItemStyle");edit.Click+=(_,_)=>OpenTabEditor(int.Parse((string)b.Tag));menu.Items.Add(edit);b.ContextMenu=menu;
             b.PreviewTouchDown+=(_,_)=>{heldTab=b;tabHoldTimer.Start();};
             b.PreviewTouchMove+=(_,_)=>{if(_tabDragStarted)tabHoldTimer.Stop();};
             b.PreviewTouchUp+=(_,_)=>{tabHoldTimer.Stop();heldTab=null;};
@@ -347,7 +347,7 @@ public partial class QuickLaunchBar
         var original=barAppearance.Tabs[index];
         var draft=JsonSerializer.Deserialize<TabPresentation>(JsonSerializer.Serialize(original))!;
         draft.Background=barAppearance.Background;
-        var dialog=AppearanceEditorUi.Window("Dashboard tab "+(index+1),Window.GetWindow(this),740);
+        var dialog=AppearanceEditorUi.Window(UiLanguage.Caption("Dashboard tab")+" "+(index+1),Window.GetWindow(this),740);
         dialog.Width=820;
         var root=new DockPanel();dialog.Content=root;
         var footer=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(18,4,18,12)};DockPanel.SetDock(footer,Dock.Bottom);root.Children.Add(footer);

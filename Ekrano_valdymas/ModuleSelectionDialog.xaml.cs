@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -68,10 +68,11 @@ namespace Ekrano_valdymas
             PlayerLayout=player;SelectedFinish=MusicFinish.Normalize(finish??(lightSkin?"light":MusicFinish.DefaultName));Height=720;DialogWorkArea.Attach(this);
             var host=(Grid)moduleChoicesGrid.Parent;
             var context=new StackPanel{Margin=new Thickness(0,12,0,0)};Grid.SetRow(context,2);
-            layoutTitle.Text="MODULES LAYOUT · "+tab.Name;
+            layoutTitle.Text=FindResource("UiLAYOUT")+" · "+tab.Name;
             var modeHost=new DockPanel();context.Children.Add(modeHost);
             var listOptions=new StackPanel{Width=250};DockPanel.SetDock(listOptions,Dock.Right);modeHost.Children.Add(listOptions);
             var titles=new CheckBox{Name="LayoutShowModuleTitles",Content="Show module titles",Foreground=Brushes.WhiteSmoke,IsChecked=ShowModuleTitles,FontSize=16,Margin=new Thickness(0,0,0,4)};
+            titles.SetResourceReference(ContentControl.ContentProperty,"UiShowModuleTitles");
             titles.SetResourceReference(StyleProperty,"DashboardCheckBox");
             titles.Checked+=(_,_)=>{ShowModuleTitles=true;ModuleTitlesPreviewChanged?.Invoke(true);};
             titles.Unchecked+=(_,_)=>{ShowModuleTitles=false;ModuleTitlesPreviewChanged?.Invoke(false);};
@@ -97,10 +98,10 @@ namespace Ekrano_valdymas
             host.Children.Add(context);
             playerHelp=new ScrollViewer{Name="PlayerLayoutHelp",Content=PlayerLayoutDiagram.Create(SelectedFinish),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Margin=new Thickness(0,112,0,0)};
             Grid.SetRow(playerHelp,2);host.Children.Add(playerHelp);
-            void Update(){skinText.Inlines.Clear();skinText.Inlines.Add(new System.Windows.Documents.Run("Skins: "){Foreground=Brushes.DarkOrange});skinText.Inlines.Add(new System.Windows.Documents.Run(finishes.Single(x=>x.Item1==SelectedFinish).Item2){Foreground=Brushes.WhiteSmoke});listOptions.Visibility=PlayerLayout?Visibility.Collapsed:Visibility.Visible;foreach(var item in skinMenu.Items.OfType<MenuItem>())item.IsChecked=Equals(item.Tag,SelectedFinish);skinRow.Visibility=PlayerLayout?Visibility.Visible:Visibility.Collapsed;moduleChoicesGrid.Visibility=PlayerLayout?Visibility.Collapsed:Visibility.Visible;playerHelp.Visibility=PlayerLayout?Visibility.Visible:Visibility.Collapsed;moduleChoicesGrid.Margin=new Thickness(0,84,0,12);playerButton.BorderBrush=PlayerLayout?Brushes.DarkOrange:Brushes.Gray;moduleButton.BorderBrush=PlayerLayout?Brushes.Gray:Brushes.DarkOrange;Height=720;}
+            void Update(){skinText.Inlines.Clear();skinText.Inlines.Add(new System.Windows.Documents.Run(UiLanguage.Caption("Skins")+": "){Foreground=Brushes.DarkOrange});skinText.Inlines.Add(new System.Windows.Documents.Run(UiLanguage.Caption(finishes.Single(x=>x.Item1==SelectedFinish).Item2)){Foreground=Brushes.WhiteSmoke});listOptions.Visibility=PlayerLayout?Visibility.Collapsed:Visibility.Visible;foreach(var item in skinMenu.Items.OfType<MenuItem>())item.IsChecked=Equals(item.Tag,SelectedFinish);skinRow.Visibility=PlayerLayout?Visibility.Visible:Visibility.Collapsed;moduleChoicesGrid.Visibility=PlayerLayout?Visibility.Collapsed:Visibility.Visible;playerHelp.Visibility=PlayerLayout?Visibility.Visible:Visibility.Collapsed;moduleChoicesGrid.Margin=new Thickness(0,84,0,12);playerButton.BorderBrush=PlayerLayout?Brushes.DarkOrange:Brushes.Gray;moduleButton.BorderBrush=PlayerLayout?Brushes.Gray:Brushes.DarkOrange;Height=720;}
             refreshLayout=()=>{Update();FitChoices();};
             void Preview(){Update();LayoutPreviewChanged?.Invoke(PlayerLayout,SelectedFinish);FitChoices();}
-            foreach(var (key,label) in finishes){var item=new MenuItem{Header=label,Tag=key,IsCheckable=true};item.SetResourceReference(StyleProperty,"MiniMenuItemStyle");item.Click+=(_,_)=>{SelectedFinish=key;Preview();};skinMenu.Items.Add(item);}
+            foreach(var (key,label) in finishes){var item=new MenuItem{Header=UiLanguage.Caption(label),Tag=key,IsCheckable=true};item.SetResourceReference(StyleProperty,"MiniMenuItemStyle");item.Click+=(_,_)=>{SelectedFinish=key;Preview();};skinMenu.Items.Add(item);}
             playerButton.Click+=(_,_)=>{PlayerLayout=true;Preview();};moduleButton.Click+=(_,_)=>{PlayerLayout=false;Preview();};Update();Loaded+=(_,_)=>FitChoices();
             // Only the context header participates in hit testing above the module choices.
             context.VerticalAlignment=VerticalAlignment.Top;
@@ -110,11 +111,11 @@ namespace Ekrano_valdymas
         {
             var entries=Modules.Select(m=>(Key:$"{slot}|{m.Key}",m.Label)).ToList();
             if(slot==0){entries.Add(("0|SystemWide","System Monitor 1×2"));entries.Add(("0|SystemFull","System Monitor 1×3"));entries.Add(("wide|2","Shortcuts 1×2"));entries.Add(("wide|3","Shortcuts 1×3"));}
-            foreach ((string key, string label) in entries.OrderBy(m=>m.Label,StringComparer.OrdinalIgnoreCase))
+            foreach ((string key, string label) in entries.OrderBy(m=>UiLanguage.Caption(m.Label),StringComparer.CurrentCultureIgnoreCase))
             {
                 RadioButton choice = new()
                 {
-                    Content = label, ToolTip = label,
+                    Content = UiLanguage.Caption(label), ToolTip = UiLanguage.Caption(label),
                     Tag = key,
                     GroupName = $"ModuleSlot{slot}",
                     Style = (Style)panel.FindResource("ModuleChoice")

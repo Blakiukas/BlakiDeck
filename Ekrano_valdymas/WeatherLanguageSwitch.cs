@@ -52,7 +52,7 @@ internal sealed class WeatherLanguageSwitch:Border
                 if(code!="lt")
                 {
                     var menu=new ContextMenu();menu.SetResourceReference(StyleProperty,"MiniContextMenuStyle");
-                    var remove=new MenuItem{Header="Remove from choices…"};remove.SetResourceReference(StyleProperty,"MiniMenuItemStyle");remove.Click+=(_,_)=>RemoveRequested?.Invoke(code);menu.Items.Add(remove);cell.ContextMenu=menu;
+                    var remove=UiLanguage.Menu(new MenuItem{}, "UiRemoveFromChoices");remove.SetResourceReference(StyleProperty,"MiniMenuItemStyle");remove.Click+=(_,_)=>RemoveRequested?.Invoke(code);menu.Items.Add(remove);cell.ContextMenu=menu;
                 }
             }
             row.Children.Add(cell);

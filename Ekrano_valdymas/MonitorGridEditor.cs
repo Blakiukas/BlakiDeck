@@ -21,7 +21,7 @@ internal sealed class MonitorGridEditor:SettingsWindow
     internal MonitorGridEditor(SystemMonitorWidget monitor)
     {
         this.monitor=monitor;draft=monitor.CaptureGridLayout();
-        Owner=Window.GetWindow(monitor);Title="System Monitor — Edit layout";ShowInTaskbar=false;
+        Owner=Window.GetWindow(monitor);Title=UiLanguage.Caption("System Monitor — Edit layout");ShowInTaskbar=false;
         Width=1100;Height=660;MinWidth=600;MinHeight=440;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         MacroUi.ApplyTheme(this);
         var root=new DockPanel{Margin=new Thickness(18)};Content=root;
@@ -30,8 +30,8 @@ internal sealed class MonitorGridEditor:SettingsWindow
         buttons.Children.Add(MacroUi.Button("Cancel",(_,_)=>Close()));
         var apply=MacroUi.Button("Apply",(_,_)=>{try{monitor.ApplyEditorLayout(draft,pendingSources);Close();}catch(Exception ex){status.Text="Could not save layout: "+ex.Message;}});apply.Name="ApplyMonitorGrid";buttons.Children.Add(apply);footer.Children.Add(status);
         var header=new StackPanel();DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
-        header.Children.Add(new TextBlock{Text="Drag cells to move · drag any edge or the corner grip to resize",Foreground=Brushes.WhiteSmoke,FontSize=18,Margin=new Thickness(6)});
-        header.Children.Add(new TextBlock{Text="Choose a sensor and add a cell. Drag to arrange. Apply saves; Cancel discards changes.",Foreground=Brushes.Silver,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6)});
+        header.Children.Add(new TextBlock{Text=UiLanguage.Caption("Drag cells to move · drag any edge or the corner grip to resize"),Foreground=Brushes.WhiteSmoke,FontSize=18,Margin=new Thickness(6)});
+        header.Children.Add(new TextBlock{Text=UiLanguage.Caption("Choose a sensor and add a cell. Drag to arrange. Apply saves; Cancel discards changes."),Foreground=Brushes.Silver,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6)});
         var toolbar=new WrapPanel();header.Children.Add(toolbar);toolbar.Children.Add(hidden);
         toolbar.Children.Add(MacroUi.Button("Add cell",(_,_)=>AddSelected()));
 
@@ -65,7 +65,7 @@ internal sealed class MonitorGridEditor:SettingsWindow
         foreach(var cell in draft.Cells)
         {
             var body=new Grid();var card=new Border{Child=body,Background=new SolidColorBrush(Color.FromRgb(46,46,46)),BorderThickness=new Thickness(2),CornerRadius=new CornerRadius(6)};
-            var cellMenu=ListAppearanceUi.Create(this);var delete=new MenuItem{Header="Delete cell"};
+            var cellMenu=ListAppearanceUi.Create(this);var delete=UiLanguage.Menu(new MenuItem{}, "UiDeleteCell");
             delete.Click+=(_,_)=>{selected=cell.Slot;HideSelected();};cellMenu.Items.Add(delete);card.ContextMenu=cellMenu;
             card.PreviewMouseRightButtonDown+=(_,e)=>{selected=cell.Slot;PositionCards();e.Handled=true;cellMenu.PlacementTarget=card;cellMenu.IsOpen=true;};
             var text=new TextBlock{Text=Label(cell.Slot),Foreground=Brushes.WhiteSmoke,TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(6),FontSize=14,IsHitTestVisible=false};body.Children.Add(text);
@@ -79,7 +79,7 @@ internal sealed class MonitorGridEditor:SettingsWindow
             var resize=Handle(true);resize.Width=resize.Height=18;resize.HorizontalAlignment=HorizontalAlignment.Right;resize.VerticalAlignment=VerticalAlignment.Bottom;resize.ToolTip="Resize "+Label(cell.Slot);body.Children.Add(resize);
             BindDrag(move,cell.Slot,false);BindDrag(resize,cell.Slot,true);canvas.Children.Add(card);cards[cell.Slot]=card;
         }
-        if(hidden.Items.Count==0){hidden.Items.Add(new ComboBoxItem{Content="Empty cell"});foreach(var kind in SystemMonitorWidget.SelectableMetrics)hidden.Items.Add(new ComboBoxItem{Content=SystemMonitorWidget.GetMetricLabel(kind),Tag=kind});hidden.SelectedIndex=0;}
+        if(hidden.Items.Count==0){hidden.Items.Add(new ComboBoxItem{Content=UiLanguage.Caption("Empty cell")});foreach(var kind in SystemMonitorWidget.SelectableMetrics)hidden.Items.Add(new ComboBoxItem{Content=SystemMonitorWidget.GetMetricLabel(kind),Tag=kind});hidden.SelectedIndex=0;}
         foreach(ComboBoxItem item in hidden.Items)
         {
             if(item.Tag is not SystemMonitorWidget.MetricKind kind)continue;

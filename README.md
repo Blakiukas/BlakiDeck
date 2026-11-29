@@ -18,9 +18,9 @@ BlakiDeck brings everyday PC controls into a customizable Windows desktop dashbo
 ## Installation
 
 1. Download the latest BlakiDeck installer from Releases. SHA256SUMS.txt is provided for file verification.
-2. Close BlakiDeck and run the installer. Review the license, choose the installation folder and components, and select shortcut/start-with-Windows options as desired.
+2. Close BlakiDeck, run the installer and select your language. Review the license, choose the installation folder and components, and select shortcut/start-with-Windows options as desired.
 3. Approve installation of any selected missing component when Windows asks. The included prerequisites do not require a separate download.
-4. Launch BlakiDeck. Configure only the optional integrations you want to use.
+4. Launch BlakiDeck. Configure only the optional integrations you want to use. To check for a new release, choose Check for updates in the Help row of the main menu.
 5. To remove it, use Uninstall in the application or Windows Installed apps. The uninstaller also offers an optional checkbox to delete this installation's user data.
 
 ## Requirements and optional integrations
@@ -47,7 +47,7 @@ Questions or bug reports: blaki.support@gmail.com. Include the version and steps
 
 [BlakiBridge](https://blakiukas.itch.io/blakibridge) is another application by the same author, designed to make mouse-pointer transitions between differently sized or arranged monitors correct.
 
-The main interface is predominantly English. About, Help and legal information are available in English and Lithuanian.
+Choose English, Lithuanian, Russian, German, Polish or Spanish during installation or from the Language menu below Help. Some advanced settings and legal documents are available in English.
 
 ## Screenshots
 

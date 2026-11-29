@@ -88,7 +88,7 @@ internal sealed class AirthingsWidget:UserControl
         Render();
     }
     internal ContextMenu? DeviceMenu {get;private set;}
-    internal void OpenDevices(){var menu=ListAppearanceUi.Create(this);DeviceMenu=menu;foreach(var d in service.Devices.Where(AirthingsStatusRules.HasSensors).OrderBy(d=>d.Name,StringComparer.CurrentCultureIgnoreCase)){var item=new MenuItem{Header=$"{RoomLabel(d)} · {FriendlyType(d.Type)}",IsCheckable=true,IsChecked=Key(d)==selected,ToolTip=d.Home};item.Click+=(_,_)=>{selected=Key(d);AtomicJson.Write(SelectionPath,selected);if(display.View=="Overview"){display=display with{View="Both"};SaveDisplay();}Render();};menu.Items.Add(item);}if(menu.Items.Count==0)menu.Items.Add(new MenuItem{Header="No air-quality monitors — open Setup",IsEnabled=false});menu.PlacementTarget=devices;menu.Placement=PlacementMode.Bottom;menu.MinWidth=devices.ActualWidth;menu.IsOpen=true;}
+    internal void OpenDevices(){var menu=ListAppearanceUi.Create(this);DeviceMenu=menu;foreach(var d in service.Devices.Where(AirthingsStatusRules.HasSensors).OrderBy(d=>d.Name,StringComparer.CurrentCultureIgnoreCase)){var item=new MenuItem{Header=$"{RoomLabel(d)} · {FriendlyType(d.Type)}",IsCheckable=true,IsChecked=Key(d)==selected,ToolTip=d.Home};item.Click+=(_,_)=>{selected=Key(d);AtomicJson.Write(SelectionPath,selected);if(display.View=="Overview"){display=display with{View="Both"};SaveDisplay();}Render();};menu.Items.Add(item);}if(menu.Items.Count==0)menu.Items.Add(UiLanguage.Menu(new MenuItem{IsEnabled=false}, "UiNoAirQualityMonitorsOpenSetup"));menu.PlacementTarget=devices;menu.Placement=PlacementMode.Bottom;menu.MinWidth=devices.ActualWidth;menu.IsOpen=true;}
     private void RenderReadings()
     {
         ApplyTypography();

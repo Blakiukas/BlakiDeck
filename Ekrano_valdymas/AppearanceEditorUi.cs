@@ -162,14 +162,14 @@ internal static class AppearanceEditorUi
     internal static ComboBox Choice(string value, params (string Key,string Label)[] options)
     {
         var combo=new ComboBox { SelectedValuePath="Tag" };
-        foreach(var option in options)combo.Items.Add(new ComboBoxItem{Tag=option.Key,Content=option.Label});
+        foreach(var option in options)combo.Items.Add(new ComboBoxItem{Tag=option.Key,Content=UiLanguage.Caption(option.Label)});
         combo.SelectedValue=value;return combo;
     }
     internal static ComboBox Presentation(string value) => Choice(value,("Text","Text"),("Icon","Icon"),("IconText","Icon and text"));
     internal static string Selected(ComboBox box) => box.SelectedValue as string ?? "Text";
     internal static TextBlock Help(Panel panel,string text)
     {
-        var label=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Foreground=new SolidColorBrush(Color.FromRgb(184,179,171)),FontSize=13,Margin=new Thickness(4,2,4,3)};
+        var label=new TextBlock{Text=UiLanguage.Caption(text),TextWrapping=TextWrapping.Wrap,Foreground=new SolidColorBrush(Color.FromRgb(184,179,171)),FontSize=13,Margin=new Thickness(4,2,4,3)};
         var style=new Style(typeof(TextBlock));var empty=new Trigger{Property=TextBlock.TextProperty,Value=""};empty.Setters.Add(new Setter(UIElement.VisibilityProperty,Visibility.Collapsed));style.Triggers.Add(empty);label.Style=style;
         panel.Children.Add(label);return label;
     }

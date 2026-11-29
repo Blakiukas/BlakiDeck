@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="Ekrano_valdymas.QuickLaunchBar"
+<UserControl x:Class="Ekrano_valdymas.QuickLaunchBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Ekrano_valdymas"
@@ -92,10 +92,10 @@
                     <Border.ToolTip><ToolTip Background="#171717" Foreground="#DDD3C1" BorderBrush="#414141" Padding="10,7" Content="{Binding ToolTip}"/></Border.ToolTip><Border.ContextMenu>
                         <ContextMenu Style="{StaticResource MiniContextMenuStyle}" Opened="ShortcutContextMenu_Opened"
                                      DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="Delete" CommandParameter="{Binding}" Click="RemoveShortcut_Click"/>
-                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="Edit" CommandParameter="{Binding}" Click="EditShortcut_Click"/><MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="Edit macro" CommandParameter="{Binding}" Click="EditMacro_Click"/>
-                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="Rename" CommandParameter="{Binding}" Click="RenameShortcut_Click"/>
-                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="Properties" CommandParameter="{Binding}" Click="ShortcutProperties_Click"/>
+                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="{DynamicResource Caption.Delete}" CommandParameter="{Binding}" Click="RemoveShortcut_Click"/>
+                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="{DynamicResource UiEdit}" CommandParameter="{Binding}" Click="EditShortcut_Click"/><MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="{DynamicResource Caption.Edit macro}" CommandParameter="{Binding}" Click="EditMacro_Click"/>
+                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="{DynamicResource Caption.Rename}" CommandParameter="{Binding}" Click="RenameShortcut_Click"/>
+                            <MenuItem Style="{StaticResource MiniMenuItemStyle}" Header="{DynamicResource Caption.Properties}" CommandParameter="{Binding}" Click="ShortcutProperties_Click"/>
                         </ContextMenu>
                     </Border.ContextMenu>
 
@@ -219,7 +219,7 @@
                 BorderThickness="1.5"
                 CornerRadius="13"
                 Cursor="Hand"
-                ToolTip="Turn off all monitors"
+                ToolTip="{DynamicResource Caption.Turn off all monitors}"
                 PreviewMouseLeftButtonDown="TopBarControl_PreviewMouseLeftButtonDown" PreviewMouseMove="TopBarControl_PreviewMouseMove" PreviewMouseLeftButtonUp="TopBarControl_PreviewMouseLeftButtonUp"
                 PreviewTouchDown="TopBarControl_PreviewTouchDown" PreviewTouchMove="TopBarControl_PreviewTouchMove" PreviewTouchUp="TopBarControl_PreviewTouchUp">
             <local:OpticallyCenteredText Text="SLEEP&#10;MODE" Margin="5"
@@ -238,7 +238,7 @@
                         BorderThickness="2" CornerRadius="13" Cursor="Hand"
                         PreviewMouseLeftButtonDown="SleepYes_PreviewMouseLeftButtonDown">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="YES" Foreground="#FFFF4A50" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="{DynamicResource Caption.YES}" Foreground="#FFFF4A50" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
                         <TextBlock x:Name="sleepYesCountdownText" Text="6 s" Foreground="White" FontSize="18" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
@@ -246,7 +246,7 @@
                         BorderThickness="2" CornerRadius="13" Cursor="Hand"
                         PreviewMouseLeftButtonDown="SleepNo_PreviewMouseLeftButtonDown">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="NO" Foreground="#FF1ED760" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="{DynamicResource Caption.NO}" Foreground="#FF1ED760" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
                         <TextBlock x:Name="sleepNoCountdownText" Text="6 s" Foreground="White" FontSize="18" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
@@ -261,7 +261,7 @@
                 BorderThickness="1.5"
                 CornerRadius="13"
                 Cursor="Hand"
-                ToolTip="Shut down this computer"
+                ToolTip="{DynamicResource Caption.Shut down this computer}"
                 PreviewMouseLeftButtonDown="TopBarControl_PreviewMouseLeftButtonDown" PreviewMouseMove="TopBarControl_PreviewMouseMove" PreviewMouseLeftButtonUp="TopBarControl_PreviewMouseLeftButtonUp"
                 PreviewTouchDown="TopBarControl_PreviewTouchDown" PreviewTouchMove="TopBarControl_PreviewTouchMove" PreviewTouchUp="TopBarControl_PreviewTouchUp">
             <local:OpticallyCenteredText x:Name="shutdownText" Text="SHUT&#10;DOWN" Margin="5"
@@ -282,7 +282,7 @@
                         BorderThickness="2" CornerRadius="13" Cursor="Hand"
                         PreviewMouseLeftButtonDown="ShutdownConfirmation_PreviewMouseLeftButtonDown">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="YES" Foreground="#FFFF4A50" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="{DynamicResource Caption.YES}" Foreground="#FFFF4A50" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
                         <TextBlock x:Name="shutdownCountdownText" Text="6 s" Foreground="White" FontSize="18" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
@@ -290,7 +290,7 @@
                         BorderThickness="2" CornerRadius="13" Cursor="Hand"
                         PreviewMouseLeftButtonDown="ShutdownNo_PreviewMouseLeftButtonDown">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="NO" Foreground="#FF1ED760" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="{DynamicResource Caption.NO}" Foreground="#FF1ED760" FontFamily="{StaticResource TekoFont}" FontSize="25" FontWeight="Bold"/>
                         <TextBlock x:Name="shutdownNoCountdownText" Text="6 s" Foreground="White" FontSize="18" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
@@ -339,28 +339,28 @@
             <Image x:Name="militaryRadiationSticker" Source="Assets/MusicConsole/Previews/militarity/radiation-sticker.png" Margin="8" Stretch="Uniform" IsHitTestVisible="False" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
             </Grid>
         </Border>
-        <Border x:Name="restartButton" Grid.Column="8" Visibility="Collapsed" local:CommonMetal.Surface="True" local:CommonMetal.Lift="6" Background="{DynamicResource PanelMetalBrush}" BorderBrush="#40FFFFFF" BorderThickness="1.5" CornerRadius="13" Cursor="Hand" ToolTip="Restart this computer"
+        <Border x:Name="restartButton" Grid.Column="8" Visibility="Collapsed" local:CommonMetal.Surface="True" local:CommonMetal.Lift="6" Background="{DynamicResource PanelMetalBrush}" BorderBrush="#40FFFFFF" BorderThickness="1.5" CornerRadius="13" Cursor="Hand" ToolTip="{DynamicResource Caption.Restart this computer}"
                 PreviewMouseLeftButtonDown="TopBarControl_PreviewMouseLeftButtonDown" PreviewMouseMove="TopBarControl_PreviewMouseMove" PreviewMouseLeftButtonUp="TopBarControl_PreviewMouseLeftButtonUp"
                 PreviewTouchDown="TopBarControl_PreviewTouchDown" PreviewTouchMove="TopBarControl_PreviewTouchMove" PreviewTouchUp="TopBarControl_PreviewTouchUp">
-            <local:OpticallyCenteredText Text="RESTART" TextBrush="#F0FFFFFF"
+            <local:OpticallyCenteredText Text="{DynamicResource Caption.RESTART}" TextBrush="#F0FFFFFF"
                        TextFontFamily="{StaticResource TekoFont}" TextFontSize="29.33"
                        TextFontWeight="Bold" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         </Border>
         <Border x:Name="obsRecordButton" Tag="obs-record" Visibility="Collapsed" Margin="5,0"
                 local:CommonMetal.Surface="True" local:CommonMetal.Lift="6" Background="{DynamicResource PanelMetalBrush}" BorderBrush="#40FFFFFF"
-                BorderThickness="1.5" CornerRadius="13" Cursor="Hand" ToolTip="Start or stop OBS recording"
+                BorderThickness="1.5" CornerRadius="13" Cursor="Hand" ToolTip="{DynamicResource Caption.Start or stop OBS recording}"
                 PreviewMouseLeftButtonDown="TopBarControl_PreviewMouseLeftButtonDown" PreviewMouseMove="TopBarControl_PreviewMouseMove" PreviewMouseLeftButtonUp="TopBarControl_PreviewMouseLeftButtonUp"
                 PreviewTouchDown="TopBarControl_PreviewTouchDown" PreviewTouchMove="TopBarControl_PreviewTouchMove" PreviewTouchUp="TopBarControl_PreviewTouchUp">
             <local:ObsTopBarControl x:Name="obsRecordContent" Mode="record"/>
         </Border>
         <Border x:Name="obsBufferButton" Tag="obs-buffer" Visibility="Collapsed" Margin="5,0"
                 local:CommonMetal.Surface="True" local:CommonMetal.Lift="6" Background="{DynamicResource PanelMetalBrush}" BorderBrush="#40FFFFFF"
-                BorderThickness="1.5" CornerRadius="13" Cursor="Hand" ToolTip="Start or stop OBS replay buffer"
+                BorderThickness="1.5" CornerRadius="13" Cursor="Hand" ToolTip="{DynamicResource Caption.Start or stop OBS replay buffer}"
                 PreviewMouseLeftButtonDown="TopBarControl_PreviewMouseLeftButtonDown" PreviewMouseMove="TopBarControl_PreviewMouseMove" PreviewMouseLeftButtonUp="TopBarControl_PreviewMouseLeftButtonUp"
                 PreviewTouchDown="TopBarControl_PreviewTouchDown" PreviewTouchMove="TopBarControl_PreviewTouchMove" PreviewTouchUp="TopBarControl_PreviewTouchUp">
             <local:ObsTopBarControl x:Name="obsBufferContent" Mode="buffer"/>
         </Border>
-        <Popup x:Name="restartConfirmationPopup" PlacementTarget="{Binding ElementName=restartButton}" Placement="Bottom" VerticalOffset="8" AllowsTransparency="True" StaysOpen="True"><Grid Width="150" Height="178"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="10"/><RowDefinition/></Grid.RowDefinitions><Border Grid.Row="0" Background="#E62C1618" BorderBrush="#FFFF4A50" BorderThickness="2" CornerRadius="13" Cursor="Hand" PreviewMouseLeftButtonDown="RestartYes_PreviewMouseLeftButtonDown"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="YES" Foreground="#FFFF4A50" FontSize="25" FontWeight="Bold"/><TextBlock x:Name="restartYesCountdownText" Text="6 s" Foreground="White" FontSize="18"/></StackPanel></Border><Border Grid.Row="2" Background="#E6162C20" BorderBrush="#FF1ED760" BorderThickness="2" CornerRadius="13" Cursor="Hand" PreviewMouseLeftButtonDown="RestartNo_PreviewMouseLeftButtonDown"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="NO" Foreground="#FF1ED760" FontSize="25" FontWeight="Bold"/><TextBlock x:Name="restartNoCountdownText" Text="6 s" Foreground="White" FontSize="18"/></StackPanel></Border></Grid></Popup>
+        <Popup x:Name="restartConfirmationPopup" PlacementTarget="{Binding ElementName=restartButton}" Placement="Bottom" VerticalOffset="8" AllowsTransparency="True" StaysOpen="True"><Grid Width="150" Height="178"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="10"/><RowDefinition/></Grid.RowDefinitions><Border Grid.Row="0" Background="#E62C1618" BorderBrush="#FFFF4A50" BorderThickness="2" CornerRadius="13" Cursor="Hand" PreviewMouseLeftButtonDown="RestartYes_PreviewMouseLeftButtonDown"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="{DynamicResource Caption.YES}" Foreground="#FFFF4A50" FontSize="25" FontWeight="Bold"/><TextBlock x:Name="restartYesCountdownText" Text="6 s" Foreground="White" FontSize="18"/></StackPanel></Border><Border Grid.Row="2" Background="#E6162C20" BorderBrush="#FF1ED760" BorderThickness="2" CornerRadius="13" Cursor="Hand" PreviewMouseLeftButtonDown="RestartNo_PreviewMouseLeftButtonDown"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="{DynamicResource Caption.NO}" Foreground="#FF1ED760" FontSize="25" FontWeight="Bold"/><TextBlock x:Name="restartNoCountdownText" Text="6 s" Foreground="White" FontSize="18"/></StackPanel></Border></Grid></Popup>
         <Border x:Name="topBarDropOverlay"
                 Panel.ZIndex="100"
                 Margin="5,0"

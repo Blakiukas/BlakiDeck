@@ -90,7 +90,7 @@ public partial class SystemMonitorWidget
             menu.Items.Add(new Separator());
         }
 
-        var metric=new MenuItem{Header="Sensor"};menu.Items.Add(metric);
+        var metric=UiLanguage.Menu(new MenuItem{}, "UiSensor");menu.Items.Add(metric);
         foreach(var kind in SelectableMetrics)
         {
             var item=new MenuItem{Header=MetricInfo.Label(kind),IsCheckable=true,IsChecked=NormalizeMetric(slot.Kind)==kind};
@@ -99,24 +99,24 @@ public partial class SystemMonitorWidget
         if(slot.IsShortcut)
         {
             menu.Items.Add(new Separator());
-            var clearShortcut=new MenuItem{Header="Clear cell"};clearShortcut.Click+=(_,_)=>ClearMonitorCell(slot);menu.Items.Add(clearShortcut);
-            var deleteShortcut=new MenuItem{Header="Delete cell"};deleteShortcut.Click+=(_,_)=>DeleteMonitorCell(slot);menu.Items.Add(deleteShortcut);
+            var clearShortcut=UiLanguage.Menu(new MenuItem{}, "UiClearCell");clearShortcut.Click+=(_,_)=>ClearMonitorCell(slot);menu.Items.Add(clearShortcut);
+            var deleteShortcut=UiLanguage.Menu(new MenuItem{}, "UiDeleteCell");deleteShortcut.Click+=(_,_)=>DeleteMonitorCell(slot);menu.Items.Add(deleteShortcut);
             return menu;
         }
         if(MetricGroup(slot.Kind)=="GPU")
         {
-            var gpu=new MenuItem{Header="GPU device"};menu.Items.Add(gpu);
+            var gpu=UiLanguage.Menu(new MenuItem{}, "UiGPUDevice");menu.Items.Add(gpu);
             foreach(var adapter in GpuTelemetrySelection.Adapters){var item=new MenuItem{Header=adapter.Name+" · "+adapter.Id,IsCheckable=true,IsChecked=GpuTelemetrySelection.Current?.Id==adapter.Id};item.Click+=(_,_)=>GpuTelemetrySelection.Select(adapter.Id);gpu.Items.Add(item);}
         }
         if(IsDisk(slot.Kind))
         {
-            var disks=new MenuItem{Header="Disk"};menu.Items.Add(disks);
+            var disks=UiLanguage.Menu(new MenuItem{}, "UiDisk");menu.Items.Add(disks);
             void FillDisks(){disks.Items.Clear();foreach(string key in (Shared??this).DiskChoices(slot.Kind,preference.DiskId)){var item=new MenuItem{Header=DiskLabel(key),IsCheckable=true,IsChecked=key==(preference.DiskId??"_Total")};item.Click+=(_,_)=>Save(preference with{DiskId=key=="_Total"?null:key});disks.Items.Add(item);}}
             FillDisks();disks.SubmenuOpened+=(_,_)=>FillDisks();
         }
         if(NormalizeMetric(slot.Kind)==MetricKind.Network)
         {
-            var network=new MenuItem{Header="Network settings"};menu.Items.Add(network);
+            var network=UiLanguage.Menu(new MenuItem{}, "UiNetworkSettings");menu.Items.Add(network);
             var down=new MenuItem{Header="DL",IsCheckable=true,IsChecked=preference.NetworkDown==true,StaysOpenOnClick=true};
             var up=new MenuItem{Header="UP",IsCheckable=true,IsChecked=preference.NetworkUp==true,StaysOpenOnClick=true};
             void Direction(bool upload)
@@ -136,24 +136,24 @@ public partial class SystemMonitorWidget
         if(SupportsGraph(slot.Kind))Mode("Line graph","Graph");
         if(slot.Kind is (MetricKind.CpuLoad or MetricKind.GpuLoad)&&(slot.LargeGraph||preference.Mode=="Graph"))
         {
-            var hardware=new MenuItem{Header="Model",IsCheckable=true,IsChecked=preference.ShowHardwareInfo,ToolTip="CPU / GPU model"};
+            var hardware=UiLanguage.Menu(new MenuItem{IsCheckable=true,IsChecked=preference.ShowHardwareInfo,ToolTip="CPU / GPU model"}, "UiModel");
             hardware.Click+=(_,_)=>Save(preference with{ShowHardwareInfo=hardware.IsChecked});menu.Items.Add(hardware);
         }
 
         if(slot.Kind is MetricKind.VramUsed or MetricKind.MemoryUsed||slot.Kind==MetricKind.HardwareSensor&&HardwareTelemetry.Find(preference.HardwareSensorId)?.Unit=="MB")
         {
-            var units=new MenuItem{Header="Units"};
+            var units=UiLanguage.Menu(new MenuItem{}, "UiUnits");
             foreach(string unit in new[]{"MB","GB"}){var item=new MenuItem{Header=unit,IsCheckable=true,IsChecked=preference.MemoryUnit==unit};item.Click+=(_,_)=>Save(preference with{MemoryUnit=unit});units.Items.Add(item);}
             units.Items.Add(new Separator());
-            var precision=new MenuItem{Header="1 decimal",IsCheckable=true,IsChecked=preference.OneDecimal};
+            var precision=UiLanguage.Menu(new MenuItem{IsCheckable=true,IsChecked=preference.OneDecimal}, "Ui1Decimal");
             precision.Click+=(_,_)=>Save(preference with{OneDecimal=precision.IsChecked});
             units.Items.Add(precision);
             menu.Items.Add(units);
         }
-        var duration=new MenuItem{Header="Graph duration"};if(SupportsGraph(slot.Kind)&&(slot.LargeGraph||preference.Mode=="Graph"))menu.Items.Add(duration);
+        var duration=UiLanguage.Menu(new MenuItem{}, "UiGraphDuration");if(SupportsGraph(slot.Kind)&&(slot.LargeGraph||preference.Mode=="Graph"))menu.Items.Add(duration);
         foreach(var minutes in GraphDurationMinutes){var item=new MenuItem{Header=$"{minutes} minutes",IsCheckable=true,IsChecked=preference.Minutes==minutes};item.Click+=(_,_)=>Save(preference with{Minutes=minutes,VisibleSeconds=0});duration.Items.Add(item);}
         if(menu.Items[menu.Items.Count-1] is not Separator)menu.Items.Add(new Separator());
-        var colors=new MenuItem{Header="Colors"};menu.Items.Add(colors);
+        var colors=UiLanguage.Menu(new MenuItem{}, "UiColors");menu.Items.Add(colors);
         var adaptive=new MenuItem{Name="AdaptiveColors",IsCheckable=true,IsChecked=preference.AdaptiveColors,StaysOpenOnClick=true};
         var adaptiveHeader=new StackPanel{Orientation=Orientation.Horizontal};adaptiveHeader.Children.Add(new TextBlock{Text="Adaptive colors",VerticalAlignment=VerticalAlignment.Center});
         var pencil=AdaptiveColorEditor.Pencil(()=>{menu.IsOpen=false;new AdaptiveColorEditor(Window.GetWindow(this)??Application.Current.MainWindow,slot.Kind,preference,Save).ShowDialog();adaptive.IsChecked=preference.AdaptiveColors;});
@@ -171,9 +171,9 @@ public partial class SystemMonitorWidget
         }
         else ColorSwatchRow.BindMenu(preference.Color,color=>Save(preference with{Color=color}),colors,Window.GetWindow(this)??Application.Current.MainWindow);
         menu.Items.Add(new Separator());
-        var restore=new MenuItem{Header="Default"};restore.Click+=(_,_)=>Save(ViewKey=="full"?SensorFactoryDefaults.Reference(CellLocation(slot),NormalizeMetric(slot.Kind),preference):SensorFactoryDefaults.ForView(ViewKey,NormalizeMetric(slot.Kind)) with{Mode=slot.LargeGraph?"Graph":"Value"});menu.Items.Add(restore);
-        var clearCell=new MenuItem{Header="Clear cell"};clearCell.Click+=(_,_)=>{if(clear!=null){clear();return;}ClearMonitorCell(slot);};menu.Items.Add(clearCell);
-        if(Slots.Contains(slot)){var delete=new MenuItem{Header="Delete cell"};delete.Click+=(_,_)=>DeleteMonitorCell(slot);menu.Items.Add(delete);}
+        var restore=UiLanguage.Menu(new MenuItem{}, "UiDefault");restore.Click+=(_,_)=>Save(ViewKey=="full"?SensorFactoryDefaults.Reference(CellLocation(slot),NormalizeMetric(slot.Kind),preference):SensorFactoryDefaults.ForView(ViewKey,NormalizeMetric(slot.Kind)) with{Mode=slot.LargeGraph?"Graph":"Value"});menu.Items.Add(restore);
+        var clearCell=UiLanguage.Menu(new MenuItem{}, "UiClearCell");clearCell.Click+=(_,_)=>{if(clear!=null){clear();return;}ClearMonitorCell(slot);};menu.Items.Add(clearCell);
+        if(Slots.Contains(slot)){var delete=UiLanguage.Menu(new MenuItem{}, "UiDeleteCell");delete.Click+=(_,_)=>DeleteMonitorCell(slot);menu.Items.Add(delete);}
         return menu;
     }
     internal void OpenMetricOptions(Border border,MonitorSlot slot)

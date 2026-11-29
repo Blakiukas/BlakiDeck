@@ -41,9 +41,9 @@ public partial class QuickLaunchBar
         Loaded+=(_,_)=>IconAppearance.Changed+=RefreshClockSkin;
         Unloaded+=(_,_)=>IconAppearance.Changed-=RefreshClockSkin;
         var menu=new ContextMenu{Tag="ClockMenu",PlacementTarget=clockButton,Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};menu.SetResourceReference(StyleProperty,"MiniContextMenuStyle");clockButton.ContextMenu=menu;
-        var edit=new MenuItem{Header="Edit"};edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
+        var edit=UiLanguage.Menu(new MenuItem{}, "UiEdit");edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
         edit.Click+=(_,_)=>ClockEditor.Create(Window.GetWindow(this),clockAppearance.Clone(),p=>p.Apply(clockText),SetClockAppearance,82.67,SetDefaultClockStyle).ShowDialog();
-        var close=new MenuItem{Header="Close"};close.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(close);
+        var close=UiLanguage.Menu(new MenuItem{}, "UiClose");close.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(close);
         close.Click+=(_,_)=>TrySetShowClock(false,out _);
     }
     private void RefreshClockSkin()=>clockText.InvalidateVisual();

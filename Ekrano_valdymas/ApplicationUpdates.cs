@@ -12,7 +12,7 @@ internal static class ApplicationUpdates
 {
     internal const string Repository = "Blakiukas/BlakiDeck";
     private static readonly HttpClient client = CreateClient();
-    private static bool checking;
+    private static Task<Release?>? pendingCheck;
     private static Window? updateWindow;
     internal static Version? AvailableVersion { get; private set; }
     internal sealed record Release(Version Version, string Url, string Digest, long Size, string Notes);
@@ -39,53 +39,62 @@ internal static class ApplicationUpdates
     }
     internal static async Task CheckAsync(Window owner, bool manual)
     {
-        if (checking || DiagnosticState.Root != null) return;
+        if (DiagnosticState.Root != null) return;
         if (manual && updateWindow != null) { updateWindow.Activate(); return; }
-        if (PackageIdentity.IsPackagedProcess()) { if (manual) ShowStatus(owner, "Use Microsoft Store to update this installation.", "Šią programos versiją atnaujinkite per Microsoft Store."); return; }
+        if (PackageIdentity.IsPackagedProcess())
+        {
+            if (manual) ShowStatus(owner, UiLanguage.Caption("Use Microsoft Store to update this installation."));
+            return;
+        }
         string stamp = Path.Combine(DiagnosticState.LocalApplicationData, "Ekrano_valdymas", "update-check.json");
-        if (!manual) { try { if (File.Exists(stamp) && DateTime.UtcNow - JsonSerializer.Deserialize<DateTime>(File.ReadAllText(stamp)) < TimeSpan.FromDays(1)) return; } catch { } }
-        checking = true;
+        if (!manual)
+        {
+            try { if (File.Exists(stamp) && DateTime.UtcNow - JsonSerializer.Deserialize<DateTime>(File.ReadAllText(stamp)) < TimeSpan.FromDays(1)) return; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { }
+        }
+        var check = pendingCheck ??= FetchLatestAsync(stamp);
         try
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            string json = await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest", timeout.Token);
-            var release = ParseRelease(json, typeof(ApplicationUpdates).Assembly.GetName().Version!); AtomicJson.Write(stamp, DateTime.UtcNow);
-            AvailableVersion = release?.Version;
-            if (release == null) { if (manual) ShowStatus(owner, "BlakiDeck is up to date.", "BlakiDeck jau atnaujinta."); return; }
-            if (!manual)
-            {
-                // AvailableVersion is shown in About; background checks never interrupt work.
-                return;
-            }
-            ShowDownload(owner, release);
+            var release = await check;
+            if (!manual || !owner.IsLoaded) return;
+            if (release == null) ShowStatus(owner, UiLanguage.Caption("BlakiDeck is up to date."));
+            else if (updateWindow == null) ShowDownload(owner, release);
+            else updateWindow.Activate();
         }
-        catch (Exception error) { if (manual) ShowStatus(owner, "Could not check for updates.\n" + error.Message, "Nepavyko patikrinti atnaujinimų.\n" + error.Message); }
-        finally { checking = false; }
+        catch (Exception error)
+        {
+            if (manual && owner.IsLoaded) ShowStatus(owner, UiLanguage.Caption("Could not check for updates.") + Environment.NewLine + error.Message);
+        }
+        finally { if (ReferenceEquals(check, pendingCheck)) pendingCheck = null; }
     }
-    internal static SettingsWindow CreateStatus(Window owner, string message, bool lithuanian)
+    private static async Task<Release?> FetchLatestAsync(string stamp)
     {
-        var dialog = AppearanceEditorUi.Window(lithuanian ? "Atnaujinimai" : "Updates", owner, 230);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        string json = await client.GetStringAsync($"https://api.github.com/repos/{Repository}/releases/latest", timeout.Token);
+        var release = ParseRelease(json, typeof(ApplicationUpdates).Assembly.GetName().Version!);
+        AvailableVersion = release?.Version;
+        AtomicJson.Write(stamp, DateTime.UtcNow);
+        return release;
+    }
+    private static void ShowStatus(Window owner, string message)
+    {
+        var dialog = AppearanceEditorUi.Window(UiLanguage.Caption("Updates"), owner, 230);
         dialog.Width = 520;
         var panel = new StackPanel { Margin = new Thickness(22) };
         panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 18, Margin = new Thickness(0, 4, 0, 24) });
-        var close = MacroUi.Button(lithuanian ? "Gerai" : "OK", (_, _) => dialog.Close());
+        var close = MacroUi.Button(UiLanguage.Caption("Close"), (_, _) => dialog.Close());
         close.IsDefault = true; close.IsCancel = true; close.MinWidth = 100; close.HorizontalAlignment = HorizontalAlignment.Right;
-        panel.Children.Add(close); dialog.Content = panel; AppearanceEditorUi.Frame(dialog, 190, 420); return dialog;
-    }
-    private static void ShowStatus(Window owner, string english, string lithuanian)
-    {
-        bool lt = (owner as AboutWindow)?.DisplayLanguage == "lt" || owner is not AboutWindow && LanguageSwitch.CurrentLanguage == "lt";
-        CreateStatus(owner, lt ? lithuanian : english, lt).ShowDialog();
+        panel.Children.Add(close); dialog.Content = panel; AppearanceEditorUi.Frame(dialog, 190, 420); dialog.ShowDialog();
     }
     private static void ShowDownload(Window owner, Release release)
     {
-        var window = AppearanceEditorUi.Window("BlakiDeck update", owner, 420);
+        var window = AppearanceEditorUi.Window("BlakiDeck — " + UiLanguage.Caption("Updates"), owner, 420);
         updateWindow = window;
         var panel = new StackPanel { Margin = new Thickness(20) };
-        panel.Children.Add(new TextBlock { Text = $"Version {release.Version} · {release.Size / 1048576d:0} MB", FontSize = 22 });
-        panel.Children.Add(new TextBlock { Text = "Download from GitHub. Your settings will be kept.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 12) });
+        panel.Children.Add(new TextBlock { Text = $"{UiLanguage.Caption("Version")} {release.Version} · {release.Size / 1048576d:0} MB", FontSize = 22 });
+        panel.Children.Add(new TextBlock { Text = UiLanguage.Caption("Download from GitHub. Your settings will be kept."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 12) });
         panel.Children.Add(new ScrollViewer { MaxHeight = 150, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new TextBlock { Text = release.Notes, TextWrapping = TextWrapping.Wrap } });
-        var status = new TextBlock { Text = "Ready to download", TextWrapping = TextWrapping.Wrap }; panel.Children.Add(status);
+        var status = new TextBlock { Text = UiLanguage.Caption("Ready to download"), TextWrapping = TextWrapping.Wrap }; panel.Children.Add(status);
         var progress = new ProgressBar { Height = 12, Margin = new Thickness(0, 12, 0, 12), Maximum = 100, Foreground = System.Windows.Media.Brushes.DarkOrange, Background = System.Windows.Media.Brushes.DimGray }; panel.Children.Add(progress);
         var cancel = new CancellationTokenSource(); string? installer = null; bool downloading = false;
         var download = MacroUi.Button("Download", (_, _) => { }); panel.Children.Add(download);
@@ -113,14 +122,14 @@ internal static class ApplicationUpdates
                 await using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
                 {
                     var buffer = new byte[81920]; long received = 0; int count;
-                    while ((count = await input.ReadAsync(buffer, cancel.Token)) > 0) { await output.WriteAsync(buffer.AsMemory(0, count), cancel.Token); received += count; if (received > release.Size) throw new InvalidDataException("Unexpected download size."); progress.Value = 100d * received / release.Size; status.Text = $"Downloaded {received / 1048576d:0} / {release.Size / 1048576d:0} MB"; }
+                    while ((count = await input.ReadAsync(buffer, cancel.Token)) > 0) { await output.WriteAsync(buffer.AsMemory(0, count), cancel.Token); received += count; if (received > release.Size) throw new InvalidDataException("Unexpected download size."); progress.Value = 100d * received / release.Size; status.Text = $"{received / 1048576d:0} / {release.Size / 1048576d:0} MB"; }
                     if (received != release.Size) throw new InvalidDataException("Incomplete download.");
                 }
                 await VerifyInstallerAsync(partial, release, cancel.Token);
-                installer = Path.Combine(folder, $"BlakiDeck-{release.Version}-Setup.exe"); File.Move(partial, installer, true); status.Text = "Download verified. Ready to install."; install.IsEnabled = true; install.Opacity = 1;
+                installer = Path.Combine(folder, $"BlakiDeck-{release.Version}-Setup.exe"); File.Move(partial, installer, true); status.Text = UiLanguage.Caption("Download verified. Ready to install."); install.IsEnabled = true; install.Opacity = 1;
             }
             catch (OperationCanceledException) { }
-            catch (Exception error) { status.Text = "Download failed. " + error.Message; download.IsEnabled = true; }
+            catch (Exception error) { status.Text = UiLanguage.Caption("Download failed.") + " " + error.Message; download.IsEnabled = true; }
             finally { downloading = false; if (File.Exists(partial)) File.Delete(partial); }
         };
         window.Closed += (_, _) => { updateWindow = null; cancel.Cancel(); }; window.Content = panel; AppearanceEditorUi.Frame(window, 340, 420); window.Show();

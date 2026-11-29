@@ -6,6 +6,7 @@ using System.Windows.Media;
 namespace Ekrano_valdymas;
 public partial class MainWindow
 {
+    private static readonly string[] PositionCaptionKeys = ["UiFitMonitor", "UiTop", "UiBottom", "UiRestore"];
     private void InitializeMenuRefinements()
     {
         DetachMenu(applicationSettingsMenuItem);
@@ -20,18 +21,20 @@ public partial class MainWindow
         var tips=new StackPanel{Orientation=Orientation.Horizontal};
         var tipsLabel=new OpticallyCenteredText{Text="Tooltips",CompactLineBox=true,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,16,0)};
         foreach(var pair in new[]{(OpticallyCenteredText.TextFontFamilyProperty,"FontFamily"),(OpticallyCenteredText.TextFontSizeProperty,"FontSize"),(OpticallyCenteredText.TextFontWeightProperty,"FontWeight"),(OpticallyCenteredText.TextBrushProperty,"Foreground")})tipsLabel.SetBinding(pair.Item1,new System.Windows.Data.Binding(pair.Item2){RelativeSource=new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor,typeof(MenuItem),1)});tips.Children.Add(tipsLabel);
+        tipsLabel.SetResourceReference(OpticallyCenteredText.TextProperty, "Caption.Tooltips");
         var delays=new List<CheckBox>();
         foreach(int seconds in new[]{2,3,5,0})
         {
             var tip=new CheckBox{Content=seconds==0?"Off":$"{seconds} s",Tag=seconds,
                 Margin=new Thickness(0,0,seconds==0?0:16,0),IsChecked=TooltipPolicy.DelaySeconds==seconds,
                 Foreground=Brushes.WhiteSmoke,VerticalAlignment=VerticalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center};
+            if(seconds==0)tip.SetResourceReference(ContentControl.ContentProperty,"UiOff");
             tip.SetResourceReference(StyleProperty,"DashboardCheckBox");delays.Add(tip);tips.Children.Add(tip);
             tip.Click+=(_,_)=>{TooltipPolicy.SetDelay(seconds);foreach(var choice in delays)choice.IsChecked=ReferenceEquals(choice,tip);};
         }
         applicationSettingsMenuItem.Items.Insert(3,new MenuItem{Header=tips,StaysOpenOnClick=true});
         applicationSettingsMenuItem.Icon=MenuGlyph("\uE713");
-        var autoStart=new MenuItem{Header="Start with Windows",IsCheckable=true,StaysOpenOnClick=true};
+        var autoStart=UiLanguage.Menu(new MenuItem{IsCheckable=true,StaysOpenOnClick=true}, "UiStartWithWindows");
         ToolTipService.SetShowOnDisabled(autoStart,true);
         int startupReadVersion=0;
         bool changingStartup=false;
@@ -91,8 +94,7 @@ public partial class MainWindow
         int textIndex=applicationSettingsMenuItem.Items.IndexOf(menuSizeItem)+1;
         foreach(var textItem in new[]{(MenuItem)menuTextRow.Parent,(MenuItem)usageTextRow.Parent,menuTextDefaultItem})
         {DetachMenu(textItem);applicationSettingsMenuItem.Items.Insert(textIndex++,textItem);}
-        if(playerOptionsMenu.Items.OfType<MenuItem>().FirstOrDefault(item=>Equals(item.Header,"Source")) is {} source)
-            AddDefaultSourceIconOption(source);
+        AddDefaultSourceIconOption(playerSourceGroup);
         foreach(var root in ContextMenu.Items.OfType<MenuItem>().Where(i=>i.Header is string))
         {
             root.MinHeight=38;
@@ -104,7 +106,9 @@ public partial class MainWindow
         {
             var content=new StackPanel{Orientation=Orientation.Horizontal};
             var icon=MenuGlyph(glyphs[actionIndex++]);icon.Stretch=Stretch.Uniform;icon.Margin=new Thickness(0,0,8,0);content.Children.Add(icon);
-            content.Children.Add(new OpticallyCenteredText{Text=button.Content.ToString()!,TextFontFamily=ContextMenu.FontFamily,TextFontSize=18,TextFontWeight=FontWeights.SemiBold,TextBrush=Brushes.White});button.Content=content;
+            var label = new OpticallyCenteredText{TextFontFamily=ContextMenu.FontFamily,TextFontSize=18,TextFontWeight=FontWeights.SemiBold,TextBrush=Brushes.White};
+            label.SetResourceReference(OpticallyCenteredText.TextProperty, PositionCaptionKeys[actionIndex-1]);
+            content.Children.Add(label);button.Content=content;
         }
         foreach(var slider in new[]{menuTextSlider,usageTextSlider})
             slider.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent,

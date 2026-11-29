@@ -1,0 +1,17 @@
+BlakiDeck — pomoc
+
+Panel i karty
+Kliknij prawym przyciskiem myszy puste miejsce na panelu, aby otworzyć menu główne. „Dopasuj do monitora” dostosowuje szerokość. „U góry” i „U dołu” umieszczają panel przy wybranej krawędzi. Pozycja „Language” pod „Pomoc” pozwala zmienić język interfejsu.
+
+Wybierz liczbę kart (do jedenastu). W pozycji „Układ modułów…” przypisz moduły do lewej, środkowej i prawej części karty. Szeroki moduł po lewej zajmuje również sąsiednie pola.
+
+Muzyka i tryb gry
+W menu odtwarzacza wybierz źródło muzyki. Dla plików lokalnych dodaj listę odtwarzania do tej samej karty lub otwórz listę w szerokim odtwarzaczu. Przeciągnij do niej pliki lub foldery. W usługach strumieniowych dostępne polecenia zależą od aplikacji.
+
+W ustawieniach można włączyć automatyczne wykrywanie gier. Podczas gry panel rzadziej odświeża efekty wizualne. Odtwarzanie i sterowanie muzyką pozostają dostępne.
+
+Skróty i czujniki
+W menu kontekstowym skrótu możesz zmienić jego nazwę, ikonę i wygląd. W monitorze systemu kliknij komórkę prawym przyciskiem, aby ustawić czujnik lub wykres. W edytorze układu możesz przesuwać komórki i zmieniać ich rozmiar.
+
+Aktualizacje
+BlakiDeck sprawdza dostępność nowszej wersji na GitHub przy uruchomieniu, a następnie raz dziennie. W wierszu „Pomoc” wybierz „Sprawdź aktualizacje”, aby zrobić to ręcznie. Pobieranie i instalację uruchamiasz samodzielnie.

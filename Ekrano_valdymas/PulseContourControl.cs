@@ -27,7 +27,7 @@ public sealed class PulseContourControl : FrameworkElement
     public PulseContourControl()
     {
         var menu = new ContextMenu();
-        var tune = new MenuItem { Header = "Tune contour…" };
+        var tune = UiLanguage.Menu(new MenuItem{}, "UiTuneContour");
         tune.Click += (_, _) => ContourTuningWindow.Open(this);
         menu.Items.Add(tune); ContextMenu = menu;
         SizeChanged += (_, _) => InvalidateVisual();

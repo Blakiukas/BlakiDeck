@@ -7,7 +7,7 @@ internal static class MacroEditor
 {
     internal static List<CameraDevice> MicrophoneDevices(MacroStep? saved)
     {
-        var choices=new List<CameraDevice>{new("","Windows default (communications)")};
+        var choices=new List<CameraDevice>{new("",UiLanguage.Caption("Windows default (communications)"))};
         try{using var enumerator=new NAudio.CoreAudioApi.MMDeviceEnumerator();foreach(var device in enumerator.EnumerateAudioEndPoints(NAudio.CoreAudioApi.DataFlow.Capture,NAudio.CoreAudioApi.DeviceState.Active)){using(device)choices.Add(new(device.ID,device.FriendlyName));}}catch{}
         if(saved is {DeviceId.Length:>0}&&!choices.Any(d=>d.Id==saved.DeviceId))
             choices.Add(new(saved.DeviceId,$"Unavailable — {(string.IsNullOrWhiteSpace(saved.DeviceName)?saved.DeviceId:saved.DeviceName)}"));

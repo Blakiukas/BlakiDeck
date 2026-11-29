@@ -95,19 +95,19 @@ public sealed class SensorTile : Grid
     }
     internal static SensorTile? FindIn(DependencyObject node){if(node is SensorTile tile)return tile;for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)if(FindIn(VisualTreeHelper.GetChild(node,i)) is {} child)return child;return null;}
     internal bool OpenOptions(){Refresh();if(OpenEmbeddedOptions())return true;if(Model is not {} model||service==null)return false;OptionsMenu?.SetCurrentValue(ContextMenu.IsOpenProperty,false);var menu=(MonitorOwner??service).PresentationMenu(model,external==null?null:SelectExternal,ApplyCell,RawAppearance,external==null?null:()=>ChangeExternal(null,null));
-        if(!model.IsShortcut){var edit=new MenuItem{Header="Edit"};edit.Click+=(_,_)=>CreateEditor().ShowDialog();menu.Items.Insert(1,edit);}
-        if(!model.IsShortcut&&MonitorOwner is {} layoutOwner){var layout=new MenuItem{Header="Layout…",Name="OpenMonitorLayout"};layout.Click+=(_,_)=>{menu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>layoutOwner.CreateLayoutEditor().ShowDialog()));};menu.Items.Insert(2,layout);}
+        if(!model.IsShortcut){var edit=UiLanguage.Menu(new MenuItem{}, "UiEdit");edit.Click+=(_,_)=>CreateEditor().ShowDialog();menu.Items.Insert(1,edit);}
+        if(!model.IsShortcut&&MonitorOwner is {} layoutOwner){var layout=UiLanguage.Menu(new MenuItem{Name="OpenMonitorLayout"}, "UiLayout");layout.Click+=(_,_)=>{menu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>layoutOwner.CreateLayoutEditor().ShowDialog()));};menu.Items.Insert(2,layout);}
         OptionsMenu=menu;menu.PlacementTarget=this;menu.IsOpen=true;return true;}
     private bool OpenEmbeddedOptions()
     {
         if(Model is not {} model||MonitorOwner is not {} monitor||model.Shortcut is not {} shortcut||!(UsageMini.IsTarget(shortcut.Target)||shortcut.Target==MacroLibraryCard.ClockTarget))return false;
-        var menu=ListAppearanceUi.Create(this);var edit=new MenuItem{Header="Edit"};menu.Items.Add(edit);
+        var menu=ListAppearanceUi.Create(this);var edit=UiLanguage.Menu(new MenuItem{}, "UiEdit");menu.Items.Add(edit);
         edit.Click+=(_,_)=>
         {
             if(UsageMini.IsTarget(shortcut.Target))UsageMiniEditor.Create(Window.GetWindow(this),UsageMini.Decode(shortcut.Target),p=>{model.SetContent(UsageMini.Encode(p));monitor.SaveCurrentLayout();Refresh();}).ShowDialog();
             else ClockEditor.Create(Window.GetWindow(this),MonitorClockContent.Decode(shortcut.Presentation),_=>{},p=>{model.SetContent(MacroLibraryCard.ClockTarget,"Clock",System.Text.Json.JsonSerializer.Serialize(p));monitor.SaveCurrentLayout();Refresh();}).ShowDialog();
         };
-        var delete=new MenuItem{Header="Delete cell"};delete.Click+=(_,_)=>monitor.DeleteMonitorCell(model);menu.Items.Add(delete);
+        var delete=UiLanguage.Menu(new MenuItem{}, "UiDeleteCell");delete.Click+=(_,_)=>monitor.DeleteMonitorCell(model);menu.Items.Add(delete);
         OptionsMenu=menu;menu.PlacementTarget=this;menu.IsOpen=true;return true;
     }
     internal void EditCell()

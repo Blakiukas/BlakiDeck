@@ -34,20 +34,21 @@ public partial class MainWindow
     {
         FitSubmenuRows();
         var buttons=fitMonitorButtonsGrid.Children.OfType<Button>().ToArray();
-        double[] widths=buttons.Select(button=>
+        double[] widths=buttons.Select((button,index)=>
         {
-            var content=(FrameworkElement)button.Content;
-            content.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
-            return Math.Ceiling(content.DesiredSize.Width+button.Padding.Left+button.Padding.Right+button.Margin.Left+button.Margin.Right+8);
+            var icon=(FrameworkElement)((StackPanel)button.Content).Children[0];
+            icon.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+            return Math.Ceiling(TextWidth((string)FindResource(PositionCaptionKeys[index]),18*m)+icon.DesiredSize.Width+button.Padding.Left+button.Padding.Right+button.Margin.Left+button.Margin.Right+8);
         }).ToArray();
         double TextWidth(string text,double size)=>new System.Windows.Media.FormattedText(text,System.Globalization.CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,
             new System.Windows.Media.Typeface(new System.Windows.Media.FontFamily("Segoe UI"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal),size,System.Windows.Media.Brushes.White,
             System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
-        double closeWidth=TextWidth("Close program",20*m)+48;
-        double coffeeWidth=TextWidth("Buy me a coffee",16*m)+66;
+        double closeWidth=TextWidth((string)FindResource("UiCloseProgram"),20*m)+48;
+        double coffeeWidth=TextWidth((string)FindResource("UiBuyMeACoffee"),16*m)+66;
         double usageWidth=574*u+16;
         double topMinimum=widths.Sum()+closeWidth;
-        double width=Math.Ceiling(Math.Max(topMinimum,usageWidth+coffeeWidth));
+        double helpWidth=TextWidth((string)FindResource("UiHelp"),19.6*m)+76+TextWidth((string)FindResource("UiCheckUpdates"),20*m)+32+Math.Max(140,TextWidth((string)FindResource("UiUninstall"),20*m)+24);
+        double width=Math.Ceiling(Math.Max(helpWidth,Math.Max(topMinimum,usageWidth+coffeeWidth)));
         double extra=(width-topMinimum)/5;
         for(int i=0;i<4;i++)fitMonitorButtonsGrid.ColumnDefinitions[i].Width=new GridLength(widths[i]+extra);
         double actionsWidth=widths.Sum()+4*extra;
@@ -79,15 +80,28 @@ public partial class MainWindow
                 item.MinHeight=height;
                 if(item.Header is string){item.Height=height;item.Margin=new Thickness(0);}
                 else if(!ReferenceEquals(item.Header,menuHeaderGrid)&&!ReferenceEquals(item.Header,telemetryDetailsGrid))item.Height=height;
-                if(item.Header is Grid actionRow&&actionRow.ColumnDefinitions.Count==2&&!ReferenceEquals(actionRow,menuHeaderGrid)&&!ReferenceEquals(actionRow,telemetryDetailsGrid))
+                if(item.Header is Grid actionRow&&(actionRow.ColumnDefinitions.Count==2||ReferenceEquals(item,helpMenuRow))&&!ReferenceEquals(actionRow,menuHeaderGrid)&&!ReferenceEquals(actionRow,telemetryDetailsGrid))
                     foreach(var button in actionRow.Children.OfType<Button>())button.Height=height-2;
-                if(item.Header is Grid grid&&grid.ColumnDefinitions.Count==3)
+                if(item.Header is Grid grid&&grid.ColumnDefinitions.Count==3&&!ReferenceEquals(item,helpMenuRow))
                 {
                     double label=0,action=font*3.4+12,control=170;
                     foreach(var child in grid.Children.OfType<FrameworkElement>())
                     {
                         int col=Grid.GetColumn(child);
-                        if(col==0){if(child is OpticallyCenteredText optical)optical.InkAlignment=HorizontalAlignment.Left;child.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));label=Math.Max(label,child.DesiredSize.Width+18);}
+                        if(col==0)
+                        {
+                            if(child is OpticallyCenteredText optical)optical.InkAlignment=HorizontalAlignment.Left;
+                            child.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+                            double width=child.DesiredSize.Width;
+                            // Detached submenu text has not inherited the final popup font yet.
+                            if(child.Uid.Length>0 && TryFindResource(child.Uid) is string caption)
+                            {
+                                var face=new System.Windows.Media.Typeface(ContextMenu.FontFamily,FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal);
+                                var textWidth=new System.Windows.Media.FormattedText(caption,System.Globalization.CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,face,font,System.Windows.Media.Brushes.White,System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                                width=Math.Max(width,textWidth.WidthIncludingTrailingWhitespace);
+                            }
+                            label=Math.Max(label,width+18);
+                        }
                         if(col==1&&child is Button button){button.Height=height-4;button.MinWidth=0;button.Width=double.NaN;button.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));control=Math.Max(control,button.DesiredSize.Width);}
                         if(child is Slider slider)slider.Height=height-4;
                         if(child is TextBox text)text.Height=height-4;

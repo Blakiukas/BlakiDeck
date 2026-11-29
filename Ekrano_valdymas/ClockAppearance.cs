@@ -73,7 +73,7 @@ internal static class ClockEditor
         var copyColor=CopyFeedback.Create(()=>color.Text,copied=>{if(copied)color.BorderBrush=new SolidColorBrush(Color.FromRgb(59,107,245));else color.ClearValue(Control.BorderBrushProperty);});copyColor.Name="CopyColorCode";DockPanel.SetDock(copyColor,Dock.Right);colorRow.Children.Add(copyColor);
         copyColor.Height=double.NaN;copyColor.Margin=selectColor.Margin;copyColor.VerticalAlignment=VerticalAlignment.Stretch;
         colorRow.Children.Add(color);EditorUi.Field(panel,"Color (#RRGGBB; blank follows clock theme)",colorRow);
-        var shadow=new CheckBox{Content="Text shadow",Foreground=Brushes.White,IsChecked=original.Shadow,Margin=new Thickness(4,10,4,4)};panel.Children.Add(shadow);
+        var shadow=new CheckBox{Content=UiLanguage.Caption("Text shadow"),Foreground=Brushes.White,IsChecked=original.Shadow,Margin=new Thickness(4,10,4,4)};panel.Children.Add(shadow);
         var error=AppearanceEditorUi.Help(panel,"");var draft=original.Clone();bool committed=false;
         bool Update()
         {

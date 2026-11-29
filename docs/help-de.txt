@@ -1,0 +1,17 @@
+BlakiDeck – Hilfe
+
+Dashboard und Tabs
+Klicken Sie mit der rechten Maustaste auf eine freie Stelle des Dashboards, um das Hauptmenü zu öffnen. „An Monitor anpassen“ passt die Breite an. „Oben“ und „Unten“ docken das Dashboard am entsprechenden Bildschirmrand an. Über „Language“ unter „Hilfe“ ändern Sie die Sprache der Oberfläche.
+
+Unter „Tab-Anzahl“ wählen Sie bis zu elf Tabs. Mit „Modulanordnung…“ belegen Sie die linke, mittlere und rechte Position jedes Tabs. Ein breites Modul auf der linken Seite nutzt auch die benachbarten Positionen.
+
+Musik und Spielmodus
+Wählen Sie im Player die Musikquelle. Für lokale Musik fügen Sie demselben Tab eine Wiedergabeliste hinzu oder öffnen die Liste im breiten Player. Ziehen Sie Dateien oder Ordner in die Liste. Bei Streamingdiensten hängen die verfügbaren Befehle von der jeweiligen Anwendung ab.
+
+In den Einstellungen lässt sich die automatische Spielerkennung aktivieren. Während eines Spiels reduziert BlakiDeck die Häufigkeit visueller Aktualisierungen. Die Musik und ihre Bedienelemente bleiben verfügbar.
+
+Verknüpfungen und Sensoren
+Über das Kontextmenü einer Verknüpfung ändern Sie Name, Symbol und Darstellung. Im Systemmonitor öffnen Sie über das Kontextmenü einer Zelle deren Sensor- und Diagrammoptionen. Im Layouteditor können Sie Zellen verschieben und ihre Größe anpassen.
+
+Aktualisierungen
+BlakiDeck prüft beim Start und anschließend täglich, ob auf GitHub eine neuere Version vorliegt. In der Zeile „Hilfe“ können Sie jederzeit „Nach Updates suchen“ wählen. Download und Installation starten erst auf Ihre Anforderung.

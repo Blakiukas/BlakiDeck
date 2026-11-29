@@ -102,19 +102,19 @@ internal sealed class MacroLibraryCard:UserControl
         clock=null;
         {
             var tile=Tile(ClockTarget,$"Clock · {clockState.Appearance.Span} cell(s)",null);Grid.SetColumnSpan(tile,clockState.Appearance.Span);var menu=new ContextMenu();menu.SetResourceReference(StyleProperty,"MiniContextMenuStyle");tile.ContextMenu=menu;
-            var edit=new MenuItem{Header="Edit"};edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
+            var edit=UiLanguage.Menu(new MenuItem{Tag="Edit"}, "UiEdit");edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
             edit.Click+=(_,_)=>ClockEditor.Create(Window.GetWindow(this),clockState.Appearance.Clone(),p=>{if(clock!=null)p.Apply(clock,listMode?24/77.33:1,!listMode);foreach(var item in tiles.Children.OfType<Border>().Where(b=>Equals(b.Tag,ClockTarget)))Grid.SetColumnSpan(item,p.Span);tiles.InvalidateMeasure();},p=>{var saved=new ClockState{Appearance=p};AtomicJson.Write(ClockPath,saved);clockState=saved;Refresh(this,EventArgs.Empty);}).ShowDialog();
         }
         {
             string target=AirthingsMini.Encode(miniState);var tile=Tile(target,$"Airthings · {miniState.Span} cell(s)",null);Grid.SetColumnSpan(tile,miniState.Span);
             var menu=new ContextMenu();menu.SetResourceReference(StyleProperty,"MiniContextMenuStyle");tile.ContextMenu=menu;
-            var edit=new MenuItem{Header="Edit"};edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
+            var edit=UiLanguage.Menu(new MenuItem{Tag="Edit"}, "UiEdit");edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
             edit.Click+=(_,_)=>CreateAirthingsMiniTemplateEditor().ShowDialog();
         }
         {
             var tile=Tile(UsageMini.Encode(usageState),"BlakiDeck Usage",null);
             var menu=new ContextMenu();menu.SetResourceReference(StyleProperty,"MiniContextMenuStyle");tile.ContextMenu=menu;
-            var edit=new MenuItem{Header="Edit"};edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
+            var edit=UiLanguage.Menu(new MenuItem{Tag="Edit"}, "UiEdit");edit.SetResourceReference(StyleProperty,"MiniMenuItemStyle");menu.Items.Add(edit);
             edit.Click+=(_,_)=>CreateUsageMiniTemplateEditor().ShowDialog();
         }
         SizeTiles();ReloadManager();
@@ -154,7 +154,7 @@ internal sealed class MacroLibraryCard:UserControl
         var tile=new Border{Margin=new Thickness(5),CornerRadius=new CornerRadius(11),BorderThickness=new Thickness(1),BorderBrush=new SolidColorBrush(Color.FromArgb(53,255,255,255)),Background=Brushes.Transparent,Child=new MicrophoneMacroFrame{Target=target,Body=rowContent},Cursor=Cursors.Hand,ToolTip=new ToolTip{Content=MacroLibrary.IsReference(target)?MacroLibrary.Current.Description(target):name,Background=new SolidColorBrush(Color.FromRgb(23,23,23)),Foreground=new SolidColorBrush(Color.FromRgb(221,211,193)),BorderBrush=new SolidColorBrush(Color.FromRgb(65,65,65)),Padding=new Thickness(10,7,10,7)},Tag=target};tile.SetResourceReference(Border.BackgroundProperty,"ModuleCardSurfaceBrush");tiles.Children.Add(tile);
         var singleClick=new DeferredCellClick(tile);bool editingClick=false;
         tile.MouseEnter+=(_,_)=>tile.BorderBrush=new SolidColorBrush(Color.FromRgb(30,215,96));tile.MouseLeave+=(_,_)=>tile.BorderBrush=new SolidColorBrush(Color.FromArgb(53,255,255,255));
-        tile.PreviewMouseLeftButtonDown+=(_,e)=>{if(e.StylusDevice!=null||Environment.TickCount64<suppressMouseUntil)return;singleClick.Cancel();if(e.ClickCount==2&&!MacroLibrary.IsReference(target)){editingClick=true;e.Handled=true;var edit=tile.ContextMenu?.Items.OfType<MenuItem>().FirstOrDefault(i=>Equals(i.Header,"Edit"));edit?.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));return;}editingClick=false;start=e.GetPosition(this);dragging=false;tile.CaptureMouse();e.Handled=true;};
+        tile.PreviewMouseLeftButtonDown+=(_,e)=>{if(e.StylusDevice!=null||Environment.TickCount64<suppressMouseUntil)return;singleClick.Cancel();if(e.ClickCount==2&&!MacroLibrary.IsReference(target)){editingClick=true;e.Handled=true;var edit=tile.ContextMenu?.Items.OfType<MenuItem>().FirstOrDefault(i=>Equals(i.Tag,"Edit"));edit?.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));return;}editingClick=false;start=e.GetPosition(this);dragging=false;tile.CaptureMouse();e.Handled=true;};
         tile.PreviewMouseMove+=(_,e)=>{if(e.StylusDevice!=null||e.LeftButton!=MouseButtonState.Pressed||dragging||Environment.TickCount64<suppressMouseUntil)return;if((e.GetPosition(this)-start).Length<8)return;singleClick.Cancel();dragging=true;ShortcutDragSupport.BeginDrag(tile,image,name,new ShortcutTransfer(target,name,isClock?JsonSerializer.Serialize(clockState.Appearance):null,(_,_,_)=>{}));e.Handled=true;};
         tile.PreviewMouseLeftButtonUp+=(_,e)=>{if(e.StylusDevice!=null||Environment.TickCount64<suppressMouseUntil)return;if(tile.IsMouseCaptured)tile.ReleaseMouseCapture();e.Handled=true;if(!dragging&&!editingClick){void Activate(){if(!isClock&&!UsageMini.IsTarget(target)&&!AirthingsMini.TryActivate(target,Window.GetWindow(this)))MacroRunner.TryActivate(target,Window.GetWindow(this));}if(MacroLibrary.IsReference(target))Activate();else singleClick.Schedule(Activate);}editingClick=false;dragging=false;};
         tile.PreviewTouchDown+=(_,e)=>{if(touch!=null)return;touch=e.TouchDevice;start=e.GetTouchPoint(Window.GetWindow(this)).Position;dragging=false;touch.Capture(tile);e.Handled=true;};

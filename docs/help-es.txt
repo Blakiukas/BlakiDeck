@@ -1,0 +1,17 @@
+Ayuda de BlakiDeck
+
+Panel y pestañas
+Haz clic con el botón derecho en un espacio libre del panel para abrir el menú principal. «Ajustar al monitor» adapta el ancho. «Arriba» y «Abajo» sitúan el panel en el borde correspondiente. En «Language», debajo de «Ayuda», puedes cambiar el idioma de la interfaz.
+
+Elige el número de pestañas (hasta once). En «Distribución de módulos…» puedes asignar módulos a las secciones izquierda, central y derecha de cada pestaña. Un módulo ancho a la izquierda ocupa también las secciones contiguas.
+
+Música y modo de juego
+Elige la fuente en el menú del reproductor. Para música local, añade una lista de reproducción a la misma pestaña o abre la lista del reproductor ancho. Arrastra archivos o carpetas a la lista. En los servicios de música en línea, las acciones disponibles dependen de la aplicación.
+
+Puedes activar la detección automática de juegos en los ajustes. Durante una partida, BlakiDeck reduce la frecuencia de actualización de los efectos visuales. La reproducción y los controles de música siguen disponibles.
+
+Accesos directos y sensores
+El menú contextual de un acceso directo permite cambiar su nombre, icono y apariencia. Haz clic con el botón derecho en una celda del monitor del sistema para ajustar el sensor o el gráfico. En el editor de distribución puedes mover las celdas y cambiar su tamaño.
+
+Actualizaciones
+BlakiDeck comprueba al iniciarse y después una vez al día si hay una versión más reciente en GitHub. Para comprobarlo manualmente, pulsa «Buscar actualizaciones» en la fila «Ayuda». Tú decides cuándo descargar e instalar la actualización.

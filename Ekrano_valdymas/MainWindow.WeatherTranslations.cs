@@ -9,7 +9,7 @@ public partial class MainWindow
     private WeatherLanguageSwitch? weatherLanguageChoice;
     private bool fillingWeatherLanguageChoice;
     private MenuItem? weatherDecimalChoice;
-    private string WeatherText(string english)=>weatherWidget.Translate(english);
+    private string WeatherText(string english)=>UiLanguage.Code=="en" ? weatherWidget.Translate(english) : UiLanguage.Caption(english);
     private void InitializeWeatherTranslations()
     {
         var row=new Grid{Width=468};
@@ -38,7 +38,7 @@ public partial class MainWindow
         weatherDecimalChoice=new MenuItem{Name="WeatherTemperatureDecimals",IsCheckable=true,StaysOpenOnClick=true};
         weatherDecimalChoice.Click+=(_,_)=>{weatherWidget.SetTemperatureDecimals(weatherDecimalChoice.IsChecked);SaveWindowSettings();};
         weatherOptions.Items.Insert(1,weatherDecimalChoice);
-        weatherOptions.Opened+=(_,_)=>RefreshWeatherLanguageChoices();
+        weatherOptions.Opened+=(_,_)=>{RefreshWeatherLanguageChoices();RefreshWeatherLocationTranslations();};
         weatherWidget.DisplayLanguageChanged+=(_,_)=>{RefreshWeatherLanguageChoices();RefreshWeatherLocationTranslations();};RefreshWeatherLanguageChoices();
     }
     private void RefreshWeatherLanguageChoices()

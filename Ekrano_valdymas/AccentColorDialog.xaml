@@ -1,7 +1,7 @@
 <local:SettingsWindow xmlns:local="clr-namespace:Ekrano_valdymas" x:Class="Ekrano_valdymas.AccentColorDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Colors and lights" Width="540" Height="720"
+        Title="{DynamicResource Caption.Colors and lights}" Width="540" Height="720"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="#FF1A1714">
     <Border Background="#FF1A1714" BorderThickness="0" CornerRadius="16" Padding="16"
@@ -36,25 +36,25 @@
             <StackPanel Visibility="Collapsed"><Border x:Name="preview"/><TextBlock x:Name="dialogHeading"/></StackPanel>
 
             <StackPanel Grid.Row="1" Margin="0,10,0,4"><UniformGrid Columns="3" Rows="3">
-                <RadioButton x:Name="systemTargetRadio" Content="DASH" GroupName="ColorTarget"
+                <RadioButton x:Name="systemTargetRadio" Content="{DynamicResource Caption.DASH}" GroupName="ColorTarget"
                              IsChecked="True" Style="{StaticResource TargetRadio}"/>
-                <RadioButton x:Name="clockTargetRadio" Content="CLOCK" GroupName="ColorTarget"
+                <RadioButton x:Name="clockTargetRadio" Content="{DynamicResource Caption.CLOCK}" GroupName="ColorTarget"
                              Style="{StaticResource TargetRadio}"/>
-                <RadioButton x:Name="systemMonitorTargetRadio" Content="SENSOR VALUES" GroupName="ColorTarget"
+                <RadioButton x:Name="systemMonitorTargetRadio" Content="{DynamicResource Caption.SENSOR VALUES}" GroupName="ColorTarget"
                              FontSize="13" Style="{StaticResource TargetRadio}"/>
-                <RadioButton x:Name="baseTargetRadio" Content="BASE" GroupName="ColorTarget"
+                <RadioButton x:Name="baseTargetRadio" Content="{DynamicResource Caption.BASE}" GroupName="ColorTarget"
                              Style="{StaticResource TargetRadio}"/>
-                <RadioButton x:Name="textTargetRadio" Content="OTHER TEXT" FontSize="13" GroupName="ColorTarget"
+                <RadioButton x:Name="textTargetRadio" Content="{DynamicResource Caption.OTHER TEXT}" FontSize="13" GroupName="ColorTarget"
                              Style="{StaticResource TargetRadio}"/>
                 
-                <RadioButton x:Name="titlesTargetRadio" Content="MODULE TITLES" GroupName="ColorTarget" FontSize="13" Style="{StaticResource TargetRadio}"/>
-                <RadioButton x:Name="labelsTargetRadio" Content="PANEL LABELS" GroupName="ColorTarget" FontSize="13" Style="{StaticResource TargetRadio}"/>
+                <RadioButton x:Name="titlesTargetRadio" Content="{DynamicResource Caption.MODULE TITLES}" GroupName="ColorTarget" FontSize="13" Style="{StaticResource TargetRadio}"/>
+                <RadioButton x:Name="labelsTargetRadio" Content="{DynamicResource Caption.PANEL LABELS}" GroupName="ColorTarget" FontSize="13" Style="{StaticResource TargetRadio}"/>
             </UniformGrid>
-                <TextBlock Text="PLAYER" Foreground="#DDFFFFFF" FontSize="13" Margin="0,6,0,0"/>
+                <TextBlock Text="{DynamicResource Caption.PLAYER}" Foreground="#DDFFFFFF" FontSize="13" Margin="0,6,0,0"/>
                 <UniformGrid Columns="3" Rows="1">
-                    <RadioButton x:Name="musicTargetRadio" Content="BUTTONS" GroupName="ColorTarget" Style="{StaticResource TargetRadio}"/>
-                    <RadioButton x:Name="knobTargetRadio" Content="KNOB" GroupName="ColorTarget" Style="{StaticResource TargetRadio}"/>
-                    <RadioButton x:Name="powerTargetRadio" Content="POWER" GroupName="ColorTarget" Style="{StaticResource TargetRadio}"/>
+                    <RadioButton x:Name="musicTargetRadio" Content="{DynamicResource Caption.BUTTONS}" GroupName="ColorTarget" Style="{StaticResource TargetRadio}"/>
+                    <RadioButton x:Name="knobTargetRadio" Content="{DynamicResource Caption.KNOB}" GroupName="ColorTarget" Style="{StaticResource TargetRadio}"/>
+                    <RadioButton x:Name="powerTargetRadio" Content="{DynamicResource Caption.POWER}" GroupName="ColorTarget" Style="{StaticResource TargetRadio}"/>
                 </UniformGrid></StackPanel>
 
             <Grid Grid.Row="2" Margin="0,12,0,16" Visibility="Collapsed">
@@ -74,7 +74,7 @@
                          LostKeyboardFocus="HexText_LostKeyboardFocus"
                          KeyDown="HexText_KeyDown"/>
                 <Button Grid.Row="1" x:Name="sampleColorButton" Grid.Column="3" Width="38" Height="38"
-                        HorizontalAlignment="Right" ToolTip="Pick a color from the screen"
+                        HorizontalAlignment="Right" ToolTip="{DynamicResource Caption.Pick a color from the screen}"
                         Style="{StaticResource DashboardDialogButton}"
                         Click="SampleColorButton_Click">
                     <Viewbox Width="22" Height="22">
@@ -240,7 +240,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="145"/><ColumnDefinition Width="*"/><ColumnDefinition Width="58"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="intensityLabel" Text="TRANSPARENCY" Foreground="#DFFFFFFF"
+                <TextBlock x:Name="intensityLabel" Text="{DynamicResource Caption.TRANSPARENCY}" Foreground="#DFFFFFFF"
                            FontSize="15" VerticalAlignment="Center"/>
                 <Slider x:Name="intensitySlider" Grid.Column="1" Minimum="0" Maximum="100"
                         Height="42" VerticalAlignment="Center" Style="{StaticResource DashboardSlider}"

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -62,11 +62,11 @@ namespace Ekrano_valdymas
             {
             ListAppearanceUi.SliderRow(menu,"Text size","WebTitleSize",12,32,ListTextSize,v=>Change(Current() with{TitleSize=v}),baseListTextSize,"Base list size");
             ListAppearanceUi.SliderRow(menu,"Spacing","WebRowGap",0,32,Current().Gap,v=>Change(Current() with{RowGap=v}));
-            var color=new MenuItem{Header="Text color…"};color.SetResourceReference(StyleProperty,"MiniMenuItemStyle");
+            var color=UiLanguage.Menu(new MenuItem{}, "UiTextColor");color.SetResourceReference(StyleProperty,"MiniMenuItemStyle");
             color.Click+=(_,_)=>{var original=Current();var initial=(ListTextBrush as SolidColorBrush)?.Color??Colors.White;if(ListAppearanceUi.PickColor(Window.GetWindow(this),initial,c=>ApplyListAppearance(original with{TextColor=c.ToString()}),out var chosen))Change(original with{TextColor=chosen.ToString()});else ApplyListAppearance(original);};menu.Items.Add(color);
             }
             if(ViewMode=="Icons")ListAppearanceUi.SliderRow(menu,"Icon size","WebIconSize",32,128,IconSize,v=>IconSize=v,48,"Default icon size");
-            var check=new MenuItem{Header="Show telemetry",IsCheckable=true,IsChecked=TelemetryEnabled,StaysOpenOnClick=true,ToolTip="Show CPU, GPU, RAM and network usage in the browser's upper toolbar."};
+            var check=UiLanguage.Menu(new MenuItem{IsCheckable=true,IsChecked=TelemetryEnabled,StaysOpenOnClick=true,ToolTip="Show CPU, GPU, RAM and network usage in the browser's upper toolbar."}, "UiShowTelemetry");
             check.Click+=(_,_)=>{TelemetryEnabled=check.IsChecked;TelemetryChanged?.Invoke(TelemetryEnabled);};menu.Items.Add(check);
             var owner=Window.GetWindow(this);
             menu.Items.Add(new Separator());

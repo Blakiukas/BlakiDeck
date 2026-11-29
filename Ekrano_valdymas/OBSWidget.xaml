@@ -28,7 +28,7 @@
                            Stretch="Uniform"
                            RenderOptions.BitmapScalingMode="HighQuality"/>
                     <local:OpticallyCenteredText x:Name="txtObsHeading" Tag="ModuleTitle"
-                               Text="OBS CONTROLS" TextBrush="{DynamicResource ModuleTitleBrush}"
+                               Text="{DynamicResource Caption.OBS CONTROLS}" TextBrush="{DynamicResource ModuleTitleBrush}"
                                TextFontFamily="{StaticResource TekoFont}"
                                TextFontWeight="Bold" TextFontSize="27"
                                Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -75,7 +75,7 @@
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Center">
                             <TextBlock x:Name="txtRecordAction"
-                                       Text="START REC"
+                                       Text="{DynamicResource Caption.START REC}"
                                        Width="110"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                        FontFamily="{StaticResource TekoFont}"
@@ -92,7 +92,7 @@
                                          Stretch="Uniform"
                                          StretchDirection="DownOnly">
                                     <TextBlock x:Name="txtRecordHotkey"
-                                               Text="NO HOTKEY"
+                                               Text="{DynamicResource Caption.NO HOTKEY}"
                                                Foreground="#F2FFFFFF"
                                                FontSize="20"
                                                FontWeight="SemiBold"/>
@@ -139,7 +139,7 @@
                                      Stretch="Uniform"
                                      StretchDirection="DownOnly">
                                 <TextBlock x:Name="txtReplayBufferHotkey"
-                                           Text="NO HOTKEY"
+                                           Text="{DynamicResource Caption.NO HOTKEY}"
                                            Foreground="#F2FFFFFF"
                                            FontSize="20"
                                            FontWeight="SemiBold"/>
@@ -155,7 +155,7 @@
                                      Stretch="Uniform"
                                      StretchDirection="DownOnly">
                                 <TextBlock x:Name="txtReplayAction"
-                                           Text="REPLAY BUFFER"
+                                           Text="{DynamicResource Caption.REPLAY BUFFER}"
                                            Width="104"
                                            Foreground="{DynamicResource PrimaryTextBrush}"
                                            FontFamily="{StaticResource TekoFont}"
@@ -193,7 +193,7 @@
                                      Stretch="Uniform"
                                      StretchDirection="DownOnly">
                                 <TextBlock x:Name="txtSaveReplayHotkey"
-                                           Text="NO HOTKEY"
+                                           Text="{DynamicResource Caption.NO HOTKEY}"
                                            Foreground="#F2FFFFFF"
                                            FontSize="20"
                                            FontWeight="SemiBold"/>
@@ -205,7 +205,7 @@
                               HorizontalAlignment="Center"
                               VerticalAlignment="Center">
                         <TextBlock x:Name="txtSaveReplayAction"
-                                       Text="SAVE REPLAY"
+                                       Text="{DynamicResource Caption.SAVE REPLAY}"
                                        Width="104"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                        FontFamily="{StaticResource TekoFont}"
@@ -249,7 +249,7 @@
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Center">
                             <TextBlock x:Name="txtConnectionAction"
-                                       Text="START OBS"
+                                       Text="{DynamicResource Caption.START OBS}"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                        FontFamily="{StaticResource TekoFont}"
                                        FontSize="22"
@@ -276,9 +276,9 @@
                     <TranslateTransform Y="6"/>
                 </Grid.RenderTransform>
                 <DockPanel Margin="10,0,4,0" VerticalAlignment="Center">
-                <TextBlock x:Name="txtStatusLabel" Text="Status:"
+                <TextBlock x:Name="txtStatusLabel" Text="{DynamicResource Label.Status}"
                            Foreground="{DynamicResource PanelTextBrush}" FontSize="23"/>
-                <TextBlock x:Name="txtStatus" Text="Connecting..." Foreground="{DynamicResource PanelTextBrush}"
+                <TextBlock x:Name="txtStatus" Text="{DynamicResource Caption.Connecting...}" Foreground="{DynamicResource PanelTextBrush}"
                            FontSize="23" FontWeight="SemiBold" Margin="8,0,0,0"
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                 </DockPanel>
