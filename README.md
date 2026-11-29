@@ -57,7 +57,7 @@ Choose English, Lithuanian, Russian, German, Polish or Spanish during installati
 
 <img width="2560" height="747" alt="03-macros-obs-weather" src="https://github.com/user-attachments/assets/234cce70-835c-4747-b710-e2118d94caae" />
 
-<img width="2560" height="747" alt="04-system-monitor" src="https://github.com/user-attachments/assets/25bbbf85-9b61-4bb7-bb9c-a9bbe087c939" />
+<img width="2560" height="747" alt="04-system-monitor" src="docs/promotion/screenshots/04-system-monitor.png" />
 
 <img width="1590" height="1307" alt="05-modules-layout" src="https://github.com/user-attachments/assets/3533b22c-e27d-4974-ba9e-bcd3a50f838a" />
 
