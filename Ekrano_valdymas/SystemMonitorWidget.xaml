@@ -9,7 +9,7 @@
             BorderBrush="#40FFFFFF" BorderThickness="1.5" CornerRadius="18" Padding="22">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="45"/>
+                <RowDefinition Height="48"/>
                 <RowDefinition Height="1"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
@@ -23,28 +23,32 @@
                         <local:OpticallyCenteredText Text="&#xE8B2;" TextFontFamily="Segoe MDL2 Assets" TextFontSize="25" TextFontWeight="Normal"
                                    TextBrush="{DynamicResource SystemMonitorBrush}"/>
                     </Grid>
-                    <local:OpticallyCenteredText Tag="ModuleTitle" Text="{DynamicResource Caption.SYSTEM MONITOR}" TextBrush="{DynamicResource ModuleTitleBrush}"
+                    <local:OpticallyCenteredText x:Name="monitorHeading" Tag="ModuleTitle" Text="{DynamicResource Caption.SYSTEM MONITOR}" TextBrush="{DynamicResource ModuleTitleBrush}"
                                TextFontFamily="{StaticResource TekoFont}" TextFontSize="27"
                                TextFontWeight="Bold" VerticalAlignment="Center"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <StackPanel x:Name="presetButtons" Orientation="Horizontal" Margin="8,0,8,0"/>
-                    <TextBlock x:Name="monitorDragHint" Text="{DynamicResource Caption.DRAG TO REORDER}" Foreground="{DynamicResource PanelTextBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,10,0" Visibility="Collapsed"/>
-                    <Button x:Name="pcInformationButton" Width="38" Height="36" Padding="0" Margin="0,0,6,0"
+                <Grid Grid.Column="1" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border x:Name="presetSpace" Margin="8,0,8,0"><UniformGrid x:Name="presetButtons" Columns="4" Rows="1" MaxWidth="656" Width="{Binding ActualWidth, ElementName=presetSpace}" HorizontalAlignment="Right"/></Border>
+                    <TextBlock Grid.Column="1" x:Name="monitorDragHint" Text="{DynamicResource Caption.DRAG TO REORDER}" Foreground="{DynamicResource PanelTextBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,10,0" Visibility="Collapsed"/>
+                    <Button Grid.Column="2" x:Name="editLayoutButton" Width="38" Height="36" Padding="0" Margin="0,0,6,0"
+                            Style="{StaticResource ModuleOptionsButtonStyle}" Tag="NoWindowDrag" Click="EditLayout_Click"
+                            ToolTip="{DynamicResource Caption.System Monitor — Edit layout}" AutomationProperties.Name="{DynamicResource Caption.System Monitor — Edit layout}">
+                        <local:OpticallyCenteredText Text="&#xE70F;" TextFontFamily="Segoe MDL2 Assets" TextFontSize="20" Width="20" Height="20" TextBrush="{DynamicResource PanelTextBrush}" IsHitTestVisible="False"/>
+                    </Button>
+                    <Button Grid.Column="3" x:Name="pcInformationButton" Width="38" Height="36" Padding="0" Margin="0,0,6,0"
                             Style="{StaticResource ModuleOptionsButtonStyle}" VerticalAlignment="Center"
                             Tag="NoWindowDrag" ToolTip="{DynamicResource Caption.PC specifications}" AutomationProperties.Name="PC specifications"
                             Click="PcInformation_Click">
                         <local:OpticallyCenteredText Text="&#xE946;" TextFontFamily="Segoe MDL2 Assets" TextFontSize="20"
                             Width="20" Height="20" TextBrush="{DynamicResource PanelTextBrush}" IsHitTestVisible="False"/>
                     </Button>
-                    <local:ModuleOptionsButton/>
-                </StackPanel>
+                    <local:ModuleOptionsButton Grid.Column="4"/>
+                </Grid>
             </Grid>
-            <Border Grid.Row="1" Background="{DynamicResource PanelDividerBrush}"/>
-            <ItemsControl x:Name="monitorCells" Grid.Row="2" Background="Transparent" AllowDrop="True" DragOver="FreeSpace_DragOver" Drop="FreeSpace_Drop" ItemsSource="{Binding ActiveSlots, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            <ItemsControl x:Name="monitorCells" Grid.Row="2" Background="Transparent" AllowDrop="True" DragOver="FreeSpace_DragOver" Drop="FreeSpace_Drop" ItemsSource="{Binding DisplaySlots, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           Margin="0,12,0,0">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><local:MonitorSlotsPanel Custom="{Binding GridLayout, RelativeSource={RelativeSource AncestorType={x:Type local:SystemMonitorWidget}}}" Sections="{Binding SectionLayout, RelativeSource={RelativeSource AncestorType={x:Type local:SystemMonitorWidget}}}" Wide="{Binding WideLayout, RelativeSource={RelativeSource AncestorType={x:Type local:SystemMonitorWidget}}}"/></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><local:MonitorSlotsPanel Custom="{Binding DisplayGridLayout, RelativeSource={RelativeSource AncestorType={x:Type local:SystemMonitorWidget}}}" Sections="{Binding SectionLayout, RelativeSource={RelativeSource AncestorType={x:Type local:SystemMonitorWidget}}}" Wide="{Binding WideLayout, RelativeSource={RelativeSource AncestorType={x:Type local:SystemMonitorWidget}}}"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>

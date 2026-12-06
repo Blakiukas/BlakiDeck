@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 namespace Ekrano_valdymas;
 
@@ -66,7 +66,40 @@ internal sealed class CatalogRailFace : FrameworkElement
  internal MetalRailEdge? ConnectedEdge {get;set;}
  internal bool SquareOuterTop {get;set;}
  internal FrameworkElement? MaterialHost {get;set;}
- internal CatalogRailFace()=>CommonMetal.SetSurface(this,true);
+ internal const double RestingLuminance=130/255d;
+ private static WeakReference<CatalogRailFace>? visibleRail;
+ internal CatalogRailFace()
+ {
+  CommonMetal.SetSurface(this,true);
+  IsVisibleChanged+=(_,_)=>{if(IsVisible)visibleRail=new(this);};
+ }
+ internal static bool TryDrawPresetSurface(DrawingContext dc, RectangleGeometry target)
+ {
+  if(visibleRail==null || !visibleRail.TryGetTarget(out var rail) || !rail.IsVisible)return false;
+  return rail.DrawPresetSurface(dc,target);
+ }
+ internal bool DrawPresetSurface(DrawingContext dc, RectangleGeometry target)
+ {
+  if(ActualWidth<50 || ActualHeight<24 || TabCount<1)return false;
+  int index=Math.Min(2,TabCount-1);
+  if(index==Selected && TabCount>1)index=index==0?1:index-1;
+  var plate=InactiveShape(index);
+  var sample=plate.Bounds;
+  // Take only flat metal from inside the top tab, excluding the machined edges and rail.
+  sample.Inflate(-Math.Min(8,sample.Width/4),-8);
+  sample.Height-=Math.Min(RailGeometry.OriginalBaseThickness,sample.Height/3);
+  var dest=target.Rect;
+  var mapping=Matrix.Identity;
+  mapping.Translate(-sample.X,-sample.Y);
+  mapping.Scale(dest.Width/sample.Width,dest.Height/sample.Height);
+  mapping.Translate(dest.X,dest.Y);
+  dc.PushClip(target);
+  dc.PushTransform(new MatrixTransform(mapping));
+  LightMetalBevel.Draw(dc,plate,this,RailGeometry.EdgeWidth,completeFace:true,luminance:RestingLuminance);
+  dc.Pop();
+  dc.Pop();
+  return true;
+ }
  private Brush Material(Geometry shape)=>CommonMetal.ForElement(this);
  internal int Selected {get;set;}
  internal int TabCount {get;set;}=5;
@@ -87,7 +120,7 @@ internal sealed class CatalogRailFace : FrameworkElement
    // merely touching, which can expose a fractional-pixel slit.
    if(CommonMetal.NoSkin)dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(22,23,24)),null,inactive);
    else if(RailGeometry.ProbeLayer=="no-inactive-bevel")dc.DrawGeometry(Material(inactive),null,inactive);
-   else LightMetalBevel.Draw(dc,inactive,this,RailGeometry.EdgeWidth,completeFace:true,luminance:130/255d);
+   else LightMetalBevel.Draw(dc,inactive,this,RailGeometry.EdgeWidth,completeFace:true,luminance:RestingLuminance);
    if(CommonMetal.NoSkin)
    {
     // A plate's sides continue behind the rail; no independent rounded bottom corners.

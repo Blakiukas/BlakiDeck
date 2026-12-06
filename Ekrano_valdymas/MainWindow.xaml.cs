@@ -307,6 +307,7 @@ namespace Ekrano_valdymas
             // decode a default dark material before its real skin is known.
             CommonMetal.DeferStartupMaterial();
             InitializeComponent();
+            menuControlsReady = true;
             InitializeModuleOptions();
             InitializeHudVisualizerMedia();
             InitializeWeatherLocations();
@@ -2628,7 +2629,7 @@ namespace Ekrano_valdymas
             var indices=monitor.GridLayout?.Cells.Select(c=>c.Slot).ToArray()??Enumerable.Range(0,monitor.SlotCapacity).ToArray();
             int capacity=indices.Length;
             int activeCount=monitor.ActiveSlots.Count(s=>s.IsActive&&!s.IsShortcut);
-            bool available=indices.Select(i=>monitor.Slots[i]).Any(s=>!s.IsActive||s.Shortcut?.IsEmpty==true)||monitor.FindFreeSensorCell()!=null;
+            var grid=monitor.CaptureGridLayout();
             sensorsCountText.Text = $"{activeCount}/{capacity}";
 
             foreach (SystemMonitorWidget.MetricKind kind in
@@ -2637,6 +2638,8 @@ namespace Ekrano_valdymas
                 int activeSlot = indices
                     .FirstOrDefault(index => monitor.IsSlotActive(index) && !monitor.Slots[index].IsShortcut &&
                                              SystemMonitorWidget.NormalizeMetric(monitor.GetSlotMetric(index)) == kind, -1);
+                int reusable=indices.FirstOrDefault(i=>(!monitor.IsSlotActive(i)||monitor.Slots[i].Shortcut?.IsEmpty==true) && monitor.SensorPlacement(grid,kind,i).Fits,-1);
+                bool available=reusable>=0 || monitor.SensorPlacement(grid,kind).Fits;
                 bool selected = activeSlot >= 0;
                 MenuItem item = new()
                 {
@@ -2658,13 +2661,9 @@ namespace Ekrano_valdymas
                     }
                     else
                     {
-                        int freeSlot = indices
-                            .FirstOrDefault(index => !monitor.IsSlotActive(index)||monitor.Slots[index].Shortcut?.IsEmpty==true, -1);
-                        if (freeSlot >= 0)
-                        {
-                            monitor.SetSlotMetric(freeSlot, kind);
-                            monitor.SetSlotActive(freeSlot, true);
-                            monitor.FitNewStatusCell(freeSlot,kind);
+                        if(reusable>=0){
+                            var (cell,fits)=monitor.SensorPlacement(grid,kind,reusable);
+                            if(fits)monitor.ApplyEditorLayout(grid.Cells.Any(c=>c.Slot==reusable)?grid.Move(cell):grid with{Cells=[..grid.Cells,cell]},new Dictionary<int,SystemMonitorWidget.MetricKind?>{{reusable,kind}});
                         }
                         else monitor.AddSensorInFreeSpace(kind);
                     }
@@ -2986,8 +2985,10 @@ namespace Ekrano_valdymas
                 ApplyContextMenuScale(menu);
         }
 
+        private bool menuControlsReady;
         private void ApplyContextMenuScale(ContextMenu menu)
         {
+            if (!menuControlsReady) return;
             NormalizeMenuGlyphs(menu);
             Rect workArea = GetCurrentMonitorWorkArea();
             double progress = .4; // Fixed 100% geometry, uniformly scaled below.
@@ -3002,13 +3003,6 @@ namespace Ekrano_valdymas
             menu.Padding = new Thickness(6, 4, 6, 4);
             menu.MaxHeight = Math.Max(280, (workArea.Height - 24) / scale);
 
-            // ValueChanged suveikia dar kraunant XAML, kai žemiau esantys
-            // meniu valdikliai dar nesukurti. Geometriją pritaikysime meniu
-            // atidarymo metu, kai visas vardų medis jau paruoštas.
-            if (fitMonitorButtonsGrid == null ||
-                dashboardColorsButton == null ||
-                cityApplyButton == null)
-                return;
 
             // Tekstui augant rezervuojame jam vietą horizontaliai, bet
             // nepučiame eilučių vertikaliai.

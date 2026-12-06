@@ -78,3 +78,23 @@ Flat icons include OpenAI, Discord, Tidal and OBS symbol paths from Simple Icons
 
 
 
+
+Microsoft.Diagnostics.NETCore.Client/0.2.510501 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Diagnostics.Tracing.TraceEvent/3.1.21 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Extensions.DependencyInjection/6.0.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Extensions.DependencyInjection.Abstractions/6.0.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Extensions.Logging/6.0.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Extensions.Logging.Abstractions/6.0.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Extensions.Options/6.0.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+Microsoft.Extensions.Primitives/6.0.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+System.Reflection.TypeExtensions/4.7.0 | Microsoft | MIT https://licenses.nuget.org/MIT
+
+PresentMon | Intel Corporation | MIT. See Tools/PresentMon/LICENSE.txt.

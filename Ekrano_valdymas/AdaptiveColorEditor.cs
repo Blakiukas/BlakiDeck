@@ -20,6 +20,20 @@ internal sealed class AdaptiveColorEditor:SettingsWindow
         var cancel=MacroUi.Button("Cancel",(_,_)=>Close());cancel.Width=90;Grid.SetColumn(cancel,1);footer.Children.Add(cancel);
         Action reset=()=>{};var defaults=MacroUi.Button("Default",(_,_)=>reset());defaults.Width=90;defaults.HorizontalAlignment=HorizontalAlignment.Left;footer.Children.Add(defaults);
         var body=new StackPanel();var scroll=MacroUi.Scroll(body);AutoFitScroll=scroll;root.Children.Add(scroll);
+        if(kind==MetricKind.GameFrames)
+        {
+            Width=560;Height=420;
+            void Set(MetricPresentation next){current=next;previewed=true;apply(current);}
+            void BuildFrameSettings()
+            {
+                body.Children.Clear();
+                body.Children.Add(FrameControls(()=>current,Set));
+            }
+            BuildFrameSettings();
+            flush=()=>{saved=true;Close();};
+            reset=()=>{Set(current with{FrameGapMs=1,FrameGapColor=null,FrameCpuGapColor=null,FrameGpuGapColor=null,FrameCpuColor=null,FrameGpuColor=null});BuildFrameSettings();};
+            return;
+        }
         var channels=AdaptiveSensorColors.Channels(kind);var selector=new ComboBox{Name="AdaptiveChannel",Visibility=channels.Length>1?Visibility.Visible:Visibility.Collapsed,Margin=new Thickness(0,0,0,10)};
         foreach(var channel in channels)selector.Items.Add(new ComboBoxItem{Content=channel==MetricKind.NetworkDownload?"DL":channel==MetricKind.NetworkUpload?"UP":GetMetricLabel(channel),Tag=channel});selector.SelectedIndex=0;body.Children.Add(selector);
         var fields=new StackPanel();body.Children.Add(fields);
@@ -82,6 +96,38 @@ internal sealed class AdaptiveColorEditor:SettingsWindow
             selector.IsEnabled=save.IsEnabled=true;RequestContentFit();
         }
         selector.SelectionChanged+=(_,_)=>Build();Build();
+    }
+    internal static StackPanel FrameControls(Func<MetricPresentation> read, Action<MetricPresentation> set)
+    {
+        var body=new StackPanel();
+        var caption=UiLanguage.Caption("CPU / GPU busy difference");
+        var reading=new TextBlock{Text=$"{caption} — {read().FrameGapMs:0.##} ms"};
+        var slider=new Slider{Minimum=0,Maximum=20,TickFrequency=.25,IsSnapToTickEnabled=true,Value=read().FrameGapMs};
+        body.Children.Add(reading);body.Children.Add(slider);
+        slider.ValueChanged+=(_,e)=>{reading.Text=$"{caption} — {e.NewValue:0.##} ms";set(read() with{FrameGapMs=e.NewValue});};
+        void AddRow(string component,string bar,string number,Action<string?> setBar,Action<string?> setNumber)
+        {
+            var row=new Grid{Margin=new Thickness(0,14,0,0)};
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+            row.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+            void AddColor(int column,string caption,string color,Action<string?> change)
+            {
+                var label=new TextBlock{Text=caption,TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,5,0)};
+                var picker=SensorCellEditor.ColorPicker(color,change);
+                Grid.SetColumn(label,column);Grid.SetColumn(picker,column);Grid.SetRow(picker,1);
+                row.Children.Add(label);row.Children.Add(picker);
+            }
+            AddColor(0,component+" · "+UiLanguage.Caption("Bar color"),bar,setBar);
+            AddColor(1,UiLanguage.Caption("MS Difference"),number,setNumber);
+            body.Children.Add(row);
+        }
+        AddRow("CPU",read().FrameCpuColor??"#FFFFA500",read().FrameCpuGapColor??read().FrameGapColor??"#FFFFFF00",
+            c=>set(read() with{FrameCpuColor=c}),c=>set(read() with{FrameCpuGapColor=c??"#FFFFFF00"}));
+        AddRow("GPU",read().FrameGpuColor??"#FF7CFC00",read().FrameGpuGapColor??read().FrameGapColor??"#FFFFFF00",
+            c=>set(read() with{FrameGpuColor=c}),c=>set(read() with{FrameGpuGapColor=c??"#FFFFFF00"}));
+        return body;
     }
     private static Brush ColorBrush(string color)=>new SolidColorBrush(CompactColorPicker.Parse(color,Colors.White));
     private static System.Windows.Shapes.Path Chevron(bool up)=>new(){Data=Geometry.Parse(up?"M 0,4 L 4,0 L 8,4":"M 0,0 L 4,4 L 8,0"),Stroke=Brushes.White,StrokeThickness=1.3,Width=8,Height=4,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};

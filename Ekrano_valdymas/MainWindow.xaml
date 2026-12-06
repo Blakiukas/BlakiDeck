@@ -311,6 +311,7 @@
                 </MenuItem>
             </MenuItem>
             <MenuItem x:Name="appearanceMenuItem" Header="{DynamicResource UiAppearance}">
+                <MenuItem x:Name="dashboardColorsMenuItem" Header="{DynamicResource UiColors}" Click="ChooseAccentColorButton_Click"/>
                 <MenuItem StaysOpenOnClick="True" ToolTip="{DynamicResource UiOnlyTheBackgroundAroundTheCards100IsFullyTransparent}">
                     <MenuItem.Header>
                         <Grid x:Name="backgroundTransparencyRowGrid" Width="468">

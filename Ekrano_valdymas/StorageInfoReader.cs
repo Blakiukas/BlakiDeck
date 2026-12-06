@@ -3,7 +3,7 @@ using System.Management;
 namespace Ekrano_valdymas;
 
 internal sealed record StorageInfo(string Id,string Name,string Manufacturer,double Capacity,
-    double? Temperature,double? Wear,string Health,DateTime SampledAt,string? StableId=null)
+    double? Temperature,double? Wear,string Health,DateTime SampledAt,string? StableId=null,DiskReference? Reference=null,string? MediaType=null)
 {
     internal string SelectionId=>string.IsNullOrWhiteSpace(StableId)?Id:"device:"+StableId;
     internal string Description => $"{(string.IsNullOrWhiteSpace(Manufacturer)||Name.Contains(Manufacturer,StringComparison.OrdinalIgnoreCase)?Name:Manufacturer+" "+Name)} · {(Capacity>=1099511627776d?$"{Capacity/1099511627776d:0.##} TB":$"{Capacity/1073741824d:0.##} GB")} · Disk {Id}";
@@ -37,7 +37,8 @@ internal static class StorageInfoReader
                 }
                 catch { /* USB bridges and some device drivers do not expose SMART. */ }
                 string health=disk["HealthStatus"] is {} h?Convert.ToInt32(h) switch{0=>"Healthy",1=>"Warning",2=>"Unhealthy",_=>"Unknown"}:"Unknown";
-                result.Add(new(id,name,Convert.ToString(disk["Manufacturer"])??"",Convert.ToDouble(disk["Size"]??0),temperature,wear,health,DateTime.UtcNow,Convert.ToString(disk["UniqueId"])));
+                var item=new StorageInfo(id,name,Convert.ToString(disk["Manufacturer"])??"",Convert.ToDouble(disk["Size"]??0),temperature,wear,health,DateTime.UtcNow,Convert.ToString(disk["UniqueId"]));
+                result.Add(item with {Reference=DiskReference.For(item),MediaType=Convert.ToInt32(disk["MediaType"]??0) switch{3=>"HDD",4=>"SSD",5=>"SCM",_=>null}});
             }
         }
         catch { }

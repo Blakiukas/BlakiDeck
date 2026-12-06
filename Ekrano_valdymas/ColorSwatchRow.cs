@@ -31,7 +31,7 @@ internal sealed class ColorSwatchRow : WrapPanel
     {
         current=initial;change=set;this.owner=owner;Orientation=Orientation.Horizontal;
         custom=Swatch("Choose color…");custom.Width=160;custom.Height=34;custom.Margin=new Thickness(0,2,0,2);
-        customLabel=new OpticallyCenteredText{Text="Choose color…",Width=150,Height=24,TextFontFamily=new FontFamily("Segoe UI"),TextFontSize=14,TextBrush=Brushes.White};custom.Content=customLabel;Children.Add(custom);
+        customLabel=new OpticallyCenteredText{Text=UiLanguage.Caption("Choose color…"),Width=150,Height=24,TextFontFamily=new FontFamily("Segoe UI"),TextFontSize=14,TextBrush=Brushes.White};custom.Content=customLabel;Children.Add(custom);
         custom.Click+=(_,_)=>{var dialogOwner=owner??Window.GetWindow(this)??Application.Current.MainWindow;Dispatcher.BeginInvoke(new Action(()=>CompactColorPicker.Create(dialogOwner,current,Select).ShowDialog()),System.Windows.Threading.DispatcherPriority.Background);};RefreshSelection();
     }
     private static Button Swatch(string name)

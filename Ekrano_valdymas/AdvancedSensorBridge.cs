@@ -22,7 +22,7 @@ namespace Ekrano_valdymas
         double? GpuPower,
         double? GpuFan,
         double? GpuVoltage, StorageInfo[]? Storage=null,string? GpuId=null,string GpuPowerScope="GPU",double? CpuPump=null,double? GpuPump=null,HardwareReading[]? Sensors=null,
-        IReadOnlyDictionary<SystemMonitorWidget.MetricKind,double?>? Metrics=null,GpuAdapterChoice[]? Adapters=null,HardwareAccessStatus? Access=null)
+        IReadOnlyDictionary<SystemMonitorWidget.MetricKind,double?>? Metrics=null,GpuAdapterChoice[]? Adapters=null,HardwareAccessStatus? Access=null,FrameEvidenceBatch? FrameEvidence=null,GameCoreReading? GameCores=null)
     {
         internal bool HasHardwareSnapshot => HardwareMetricValues.IsComplete(Metrics) && Metrics!.Values.Any(v=>v.HasValue) && Sensors is {Length:>0} && Adapters!=null;
     }
@@ -38,6 +38,8 @@ namespace Ekrano_valdymas
             string pipeName=requestedPipe??PipeName;
             using Mutex mutex = new(true, @"Local\"+pipeName+".Helper", out bool created);
             if (!created) return;
+            GameFrameEvidence? frameEvidence=null;
+            int evidencePid=0;
             Computer computer = new()
             {
                 IsCpuEnabled = true,
@@ -69,13 +71,29 @@ namespace Ekrano_valdymas
                         _=NativeEcoQoS.SetCurrentHelper(!command.EndsWith("Normal",StringComparison.Ordinal));
                         continue;
                     }
+                    FrameQuery[]? queries=null;
+                    int querySuffix=command.IndexOf(" TIMING ",StringComparison.Ordinal);
+                    if(querySuffix>=0){
+                        try{queries=JsonSerializer.Deserialize<FrameQuery[]>(command[(querySuffix+8)..]);}catch(JsonException){}
+                        command=command[..querySuffix];
+                    }
+                    int targetPid=0;
+                    int gameSuffix=command.IndexOf(" GAME ",StringComparison.Ordinal);
+                    if(gameSuffix>=0){
+                        if(!int.TryParse(command.AsSpan(gameSuffix+6),out targetPid)||targetPid<1)continue;
+                        command=command[..gameSuffix];
+                    }
                     bool storageRequested=command=="READ STORAGE";
                     if (!storageRequested&&!command.Equals("READ", StringComparison.OrdinalIgnoreCase)) continue;
-                    await writer.WriteLineAsync(JsonSerializer.Serialize(Read(computer,storageRequested) with { Access=access }));
+                    if(evidencePid!=targetPid){
+                        frameEvidence?.Dispose();frameEvidence=null;evidencePid=targetPid;
+                        if(targetPid>0)frameEvidence=new GameFrameEvidence(targetPid);
+                    }
+                    await writer.WriteLineAsync(JsonSerializer.Serialize(Read(computer,storageRequested) with { Access=access,FrameEvidence=frameEvidence?.Snapshot(queries) }));
                 }
             }
             catch (IOException) { /* Parent closed its pipe during shutdown. */ }
-            finally { try { computer.Close(); } catch { } }
+            finally { frameEvidence?.Dispose();try { computer.Close(); } catch { } }
         }
 
         private static AdvancedSensorSnapshot Read(Computer computer,bool storageRequested)
@@ -149,6 +167,8 @@ namespace Ekrano_valdymas
         private readonly TaskCompletionSource connectionEstablished = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly string pipeName;
         internal volatile bool IncludeStorage;
+        internal volatile FrameQuery[] TimingQueries=[];
+        internal volatile int AnalysisPid;
         internal Task Completion => Task.WhenAll(polling,helperLaunch);
 
         public AdvancedSensorClient() : this(AdvancedSensorServer.PipeName+"."+Guid.NewGuid().ToString("N"), true) { }
@@ -238,7 +258,12 @@ namespace Ekrano_valdymas
                         previousMode=ResourcePolicy.Mode;
                         await writer.WriteLineAsync(("MODE "+previousMode).AsMemory(),cancellation.Token);
                     }
-                    await writer.WriteLineAsync((IncludeStorage?"READ STORAGE":"READ").AsMemory(), cancellation.Token);
+                    string command=IncludeStorage?"READ STORAGE":"READ";
+                    int pid=AnalysisPid;
+                    if(pid>0)command+=" GAME "+pid.ToString(CultureInfo.InvariantCulture);
+                    var requests=TimingQueries;
+                    if(pid>0 && requests.Length>0)command+=" TIMING "+JsonSerializer.Serialize(requests);
+                    await writer.WriteLineAsync(command.AsMemory(), cancellation.Token);
                     await writer.FlushAsync(cancellation.Token);
                     string? json = await reader.ReadLineAsync(cancellation.Token);
                     if (json == null) break;

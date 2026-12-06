@@ -12,7 +12,7 @@ internal static class SensorFactoryDefaults
         internal MetricKind FactoryKind=>NormalizeMetric(SourceKind);
     }
     internal static MetricKind[] DefaultKinds => [MetricKind.CpuLoad,MetricKind.CpuPower,MetricKind.CpuTemperature,MetricKind.GpuLoad,MetricKind.GpuPower,MetricKind.GpuTemperature,MetricKind.MemoryLoad,MetricKind.VramUsed,MetricKind.CpuCoreLoad];
-    internal static MetricPresentation ForMetric(MetricKind kind) => IsStatus(kind)?new(TitleSize:16,ValueSize:20,AutoFit:true,Color:"#53B5FF"):NormalizeMetric(kind)==MetricKind.CodexFiveHour
+    internal static MetricPresentation ForMetric(MetricKind kind) => CurrentMonitorDefaults.SecondPresentations.TryGetValue(kind,out var preset)?preset:IsStatus(kind)?new(TitleSize:16,ValueSize:20,AutoFit:true,Color:"#53B5FF"):NormalizeMetric(kind)==MetricKind.CodexFiveHour
         ? new(TitleSize:20,ValueSize:24,AutoFit:false,HideTitle:false,Color:"#FF8000",GraphTitleSize:20,GraphValueSize:20,GraphIntervalSize:10,ResetTextSize:14)
         : new(
         TitleSize:kind==MetricKind.CpuCoreLoad?20:24,ValueSize:kind==MetricKind.CpuCoreLoad?29:44,
@@ -24,6 +24,7 @@ internal static class SensorFactoryDefaults
     internal static MetricKind[] WideKinds => [MetricKind.CpuLoad,MetricKind.GpuLoad,MetricKind.CpuTemperature,MetricKind.CpuPower,MetricKind.CpuCoreLoad,MetricKind.GpuTemperature,MetricKind.GpuPower,MetricKind.VramUsed,MetricKind.MemoryLoad,MetricKind.MemoryUsed,MetricKind.GpuHotspot];
     internal static MetricPresentation ForView(string? view,MetricKind kind)
     {
+        if(CurrentMonitorDefaults.SecondPresentations.TryGetValue(kind,out var module))return module;
         if(CurrentMonitorDefaults.For(view).Cells.FirstOrDefault(c=>c.Target=="sensor:"+NormalizeMetric(kind)) is {} captured)return captured.Presentation;
         var value=ForMetric(NormalizeMetric(kind));if(view!="wide")return value;
         return value with{Color=kind switch{MetricKind.CpuLoad or MetricKind.MemoryUsed=>"#0066FF",MetricKind.GpuLoad=>"#00FF00",MetricKind.CpuTemperature or MetricKind.GpuTemperature=>"#FFFF00",MetricKind.GpuHotspot=>"#FF1493",_=>value.Color}};
@@ -47,6 +48,7 @@ internal static class SensorFactoryDefaults
     }
     internal static MetricPresentation Reference(string location,MetricKind kind,MetricPresentation fallback)
     {
+        if(CurrentMonitorDefaults.SecondPresentations.TryGetValue(kind,out var module))return module;
         if(location.StartsWith("monitor")&&int.TryParse(location.Split(':').Last(),out var index)&&CurrentMonitorDefaults.For(location.StartsWith("monitor-full:")?"full":location.StartsWith("monitor-wide:")?"wide":null).Cells.FirstOrDefault(c=>c.Index==index&&c.Target=="sensor:"+NormalizeMetric(kind)) is {} captured)return captured.Presentation;
         return ForView(location.StartsWith("monitor-full:")?"full":location.StartsWith("monitor-wide:")?"wide":null,NormalizeMetric(kind));
     }

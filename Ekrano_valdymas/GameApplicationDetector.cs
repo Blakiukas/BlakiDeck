@@ -13,6 +13,38 @@ internal sealed class GameApplicationDetector
     private GameProcess? _cachedGameApplication;
     internal string? Read() => ReadProcess()?.Application;
     internal GameProcess? ReadProcess() => GetRunningGameApplication();
+    private DateTime lastWindowScan;
+    internal GameProcess? ReadRunningGame()
+    {
+        var known=ReadProcess();
+        if(known!=null || DateTime.UtcNow-lastWindowScan<TimeSpan.FromSeconds(8))return known;
+        lastWindowScan=DateTime.UtcNow;
+        // Opening Sys Mon while a game is in the background must work on the first read.
+        GameProcess? candidate=null;
+        var processes=Process.GetProcesses();
+        try
+        {
+            foreach(var p in processes)
+            {
+                try
+                {
+                    if(p.MainWindowHandle==IntPtr.Zero || p.Id==Environment.ProcessId)continue;
+                    string name=p.ProcessName+".exe";
+                    if(IsIgnoredApplication(name))continue;
+                    string? path=null;
+                    try{path=p.MainModule?.FileName;}catch(System.ComponentModel.Win32Exception){}
+                    if(string.IsNullOrEmpty(path)?!HasSupportedCompanionProcess(p.ProcessName):!IsEligibleGameExecutable(name,path))continue;
+                    if(IsSuspended(p))continue;
+                    if(candidate!=null)return null; // Wait for foreground selection if multiple games are open.
+                    candidate=new(name,p.Id,ReadStartTimeUtc(p)){ExecutablePath=path};
+                }
+                catch(InvalidOperationException){}
+                catch(System.ComponentModel.Win32Exception){}
+            }
+        }
+        finally{foreach(var p in processes)p.Dispose();}
+        return _cachedGameApplication=candidate;
+    }
 private static readonly HashSet<string> LauncherExecutables = new(
         StringComparer.OrdinalIgnoreCase)
     {
@@ -119,6 +151,7 @@ private GameProcess? GetRunningGameApplication()
                     try
                     {
                         string path=running.MainModule?.FileName??string.Empty;
+                        if(path.Length==0 && HasSupportedCompanionProcess(running.ProcessName))return _cachedGameApplication=current;
                         if(IsEligibleGameExecutable(cached.Application,path))return _cachedGameApplication=current with{ExecutablePath=path};
                     }
                     catch

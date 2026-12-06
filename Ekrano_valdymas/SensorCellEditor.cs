@@ -16,22 +16,37 @@ internal sealed class SensorCellEditor:SettingsWindow
         Closed+=(_,_)=>{if(saved)return;if(previewed)apply(appearance);if(originalGpu!=null&&draftGpu!=originalGpu)GpuTelemetrySelection.Select(originalGpu);};
         Build(owner,kind,appearance,choose,p=>{draft=p;previewed=true;apply(p);},largeGraph,defaults,baseSettings,topBar);
     }
+    private static MetricPresentation WithColors(MetricPresentation target,MetricPresentation source) => target with
+    {
+        Color=source.Color,TitleColor=source.TitleColor,GameNameColor=source.GameNameColor,
+        GuideColor=source.GuideColor,GuideOpacity=source.GuideOpacity,
+        NetworkDownColor=source.NetworkDownColor,NetworkUpColor=source.NetworkUpColor,
+        GpuClockColor=source.GpuClockColor,GpuPowerColor=source.GpuPowerColor,
+        CpuLoadColor=source.CpuLoadColor,CpuTemperatureColor=source.CpuTemperatureColor,CpuPowerColor=source.CpuPowerColor,
+        DiskReadColor=source.DiskReadColor,DiskWriteColor=source.DiskWriteColor,DiskTemperatureColor=source.DiskTemperatureColor,
+        FrameAdaptive=source.FrameAdaptive,FrameGapMs=source.FrameGapMs,FrameGapColor=source.FrameGapColor,FrameCpuGapColor=source.FrameCpuGapColor,FrameGpuGapColor=source.FrameGpuGapColor,FrameCpuColor=source.FrameCpuColor,FrameGpuColor=source.FrameGpuColor,
+        StatusLabelColors=source.StatusLabelColors,AdaptiveColors=source.AdaptiveColors,AdaptiveRules=source.AdaptiveRules
+    };
     private void Build(Window owner,MetricKind kind,MetricPresentation appearance,Action<MetricKind> choose,Action<MetricPresentation> apply,bool largeGraph,MetricPresentation? defaults,Func<MetricKind,MetricPresentation>? baseSettings,bool topBar)
     {
-        Owner=owner;ShowInTaskbar=false;Title=GetMetricLabel(kind)+" — settings";
+        Owner=owner;ShowInTaskbar=false;Title=GetMetricLabel(kind)+" — "+(Application.Current.TryFindResource("UiSettings") as string ?? "Settings");
         Width=520;if(!IsLoaded)Height=800;MinWidth=400;MinHeight=440;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         MacroUi.ApplyTheme(this);FontSize=14;
         var root=editorRoot??=new DockPanel{Margin=new Thickness(20),LastChildFill=true};if(root.Parent==null)Content=root;root.Children.Clear();
         var current=NormalizeNetworkPresentation(kind,appearance);
-        var close=MacroUi.Button("Cancel",(_,_)=>Close());close.Name="SensorCellClose";close.Width=110;close.HorizontalAlignment=HorizontalAlignment.Right;
+        var close=MacroUi.Button(UiLanguage.Caption("Cancel"),(_,_)=>Close());close.Name="SensorCellClose";close.Width=110;close.HorizontalAlignment=HorizontalAlignment.Right;
         var footer=new DockPanel{Margin=new Thickness(0,18,0,0)};DockPanel.SetDock(footer,Dock.Bottom);root.Children.Add(footer);
-        var restore=MacroUi.Button("Default",(_,_)=>{var baseline=(baseSettings?.Invoke(kind)??defaults??SensorFactoryDefaults.ForMetric(kind)) with{Mode=largeGraph?"Graph":current.Mode,HardwareSensorId=current.HardwareSensorId,HardwareSensorLabel=current.HardwareSensorLabel,DiskId=current.DiskId};apply(baseline);Build(owner,kind,baseline,choose,apply,largeGraph,baseline,baseSettings,topBar);});restore.Name="SensorCellDefault";DockPanel.SetDock(restore,Dock.Left);footer.Children.Add(restore);var save=MacroUi.Button("Save",(_,_)=>{commit();Close();});save.Name="SensorCellSave";save.Width=110;DockPanel.SetDock(save,Dock.Right);footer.Children.Add(save);footer.Children.Add(close);
-        var mainTabs=SettingsEditorTabs.Create("SensorCellMainTabs");root.Children.Add(mainTabs);
+        var mainTabs=SettingsEditorTabs.Create("SensorCellMainTabs");
+        var restore=MacroUi.Button(UiLanguage.Caption("Default"),(_,_)=>{var baseline=(baseSettings?.Invoke(kind)??defaults??SensorFactoryDefaults.ForMetric(kind)) with{Mode=largeGraph?"Graph":current.Mode,HardwareSensorId=current.HardwareSensorId,HardwareSensorLabel=current.HardwareSensorLabel,DiskId=current.DiskId};int page=mainTabs.SelectedIndex;
+            var restored=page==1?WithColors(current,baseline):WithColors(baseline,current);
+            apply(restored);Build(owner,kind,restored,choose,apply,largeGraph,baseline,baseSettings,topBar);
+            editorRoot!.Children.OfType<TabControl>().Single().SelectedIndex=page;});restore.Name="SensorCellDefault";DockPanel.SetDock(restore,Dock.Left);footer.Children.Add(restore);var save=MacroUi.Button(UiLanguage.Caption("Save"),(_,_)=>{commit();Close();});save.Name="SensorCellSave";save.Width=110;DockPanel.SetDock(save,Dock.Right);footer.Children.Add(save);footer.Children.Add(close);
+        root.Children.Add(mainTabs);
         var cellBody=new StackPanel{Name="SensorCellFields"};
         var colorsBody=new StackPanel{Name="SensorCellColorsFields"};
         var cellScroll=MacroUi.Scroll(cellBody);AutoFitScroll=cellScroll;
-        mainTabs.Items.Add(new TabItem{Name="CellTab",Header="Cell",Content=cellScroll});
-        mainTabs.Items.Add(new TabItem{Name="ColorsTab",Header="Colors",Content=MacroUi.Scroll(colorsBody)});        var layoutTab=new TabItem{Name="SensorLayoutAction",Header="Layout",Visibility=EditLayout!=null?Visibility.Visible:Visibility.Collapsed};
+        mainTabs.Items.Add(new TabItem{Name="CellTab",Header=Application.Current.TryFindResource("UiCell") ?? "Cell",Content=cellScroll});
+        mainTabs.Items.Add(new TabItem{Name="ColorsTab",Header=Application.Current.TryFindResource("UiColors") ?? "Colors",Content=MacroUi.Scroll(colorsBody)});        var layoutTab=new TabItem{Name="SensorLayoutAction",Header=Application.Current.TryFindResource("UiLayout") ?? "Layout",Visibility=EditLayout!=null?Visibility.Visible:Visibility.Collapsed};
         mainTabs.SelectionChanged+=(_,e)=>{if(ReferenceEquals(e.Source,mainTabs)&&mainTabs.SelectedItem is TabItem {Content:ScrollViewer selectedScroll}){AutoFitScroll=selectedScroll;RequestContentFit();}if(ReferenceEquals(e.Source,mainTabs)&&ReferenceEquals(mainTabs.SelectedItem,layoutTab)&&EditLayout is {} action){Close();Dispatcher.BeginInvoke(action);}};
         mainTabs.Items.Add(layoutTab);Loaded+=(_,_)=>layoutTab.Visibility=EditLayout!=null?Visibility.Visible:Visibility.Collapsed;
 
@@ -40,9 +55,16 @@ internal sealed class SensorCellEditor:SettingsWindow
         Action? refreshTextSizes=null;Action? refreshVisibility=null;
         void Change(Func<MetricPresentation,MetricPresentation> edit){current=edit(current);apply(current);}
         var adaptiveRow=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,12)};
-        var adaptive=new CheckBox{Name="AdaptiveColors",Content="Adaptive colors",Foreground=Brushes.White,IsChecked=current.AdaptiveColors,VerticalAlignment=VerticalAlignment.Center};adaptiveRow.Children.Add(adaptive);
-        adaptive.Click+=(_,_)=>Change(p=>p with{AdaptiveColors=adaptive.IsChecked==true});
-        adaptiveRow.Children.Add(AdaptiveColorEditor.Pencil(()=>{new AdaptiveColorEditor(this,kind,current,p=>{current=p;apply(p);adaptive.IsChecked=p.AdaptiveColors;}).ShowDialog();}));colorsBody.Children.Add(adaptiveRow);
+        var adaptive=new CheckBox{Name="AdaptiveColors",Content=UiLanguage.Caption("Adaptive colors"),Foreground=Brushes.White,IsChecked=kind==MetricKind.GameFrames?current.FrameAdaptive:current.AdaptiveColors,VerticalAlignment=VerticalAlignment.Center};adaptiveRow.Children.Add(adaptive);
+        adaptive.Click+=(_,_)=>Change(p=>kind==MetricKind.GameFrames?p with{FrameAdaptive=adaptive.IsChecked==true}:p with{AdaptiveColors=adaptive.IsChecked==true});
+        colorsBody.Children.Add(adaptiveRow);
+        if(kind==MetricKind.GameFrames)
+            colorsBody.Children.Add(AdaptiveColorEditor.FrameControls(()=>current,next=>Change(_=>next)));
+        else
+            adaptiveRow.Children.Add(AdaptiveColorEditor.Pencil(()=>new AdaptiveColorEditor(this,kind,current,p=>
+            {
+                current=p;apply(p);adaptive.IsChecked=p.AdaptiveColors;
+            }).ShowDialog()));
         TextBlock Label(Panel panel,string text)
         {
             var label=new TextBlock{Text=text,Margin=new Thickness(0,10,0,4)};
@@ -120,9 +142,9 @@ internal sealed class SensorCellEditor:SettingsWindow
             }
         };
         var textOptions=new WrapPanel{Name="SensorTextOptions",Margin=new Thickness(0,12,0,0)};cellBody.Children.Add(textOptions);
-        var fit=new CheckBox{Foreground=Brushes.White,Content="Auto-fit text",IsChecked=current.AutoFit,Margin=new Thickness(0,0,24,0)};
+        var fit=new CheckBox{Foreground=Brushes.White,Content=UiLanguage.Caption("Auto-fit text"),IsChecked=current.AutoFit,Margin=new Thickness(0,0,24,0)};
         textOptions.Children.Add(fit);fit.Click+=(_,_)=>Change(p=>p with{AutoFit=fit.IsChecked==true});
-        var hide=new CheckBox{Foreground=Brushes.White,Content="Hide title",IsChecked=current.HideTitle,Margin=new Thickness(0)};
+        var hide=new CheckBox{Foreground=Brushes.White,Content=UiLanguage.Caption("Hide title"),IsChecked=current.HideTitle,Margin=new Thickness(0)};
         textOptions.Children.Add(hide);hide.Click+=(_,_)=>Change(p=>p with{HideTitle=hide.IsChecked==true});
         if(kind==MetricKind.CpuCoreLoad){var hidePercent=new CheckBox{Name="HideCorePercentage",Foreground=Brushes.White,Content="Hide percentage",IsChecked=current.HideCorePercentage,Margin=new Thickness(0,10,0,0)};cellBody.Children.Add(hidePercent);hidePercent.Click+=(_,_)=>Change(p=>p with{HideCorePercentage=hidePercent.IsChecked==true});}
         bool updatingTextSizes=false;
@@ -141,8 +163,11 @@ internal sealed class SensorCellEditor:SettingsWindow
         double ValueSize()=>GraphSizes()?current.GraphValueSize??current.ValueSize:current.ValueSize;
         double DefaultTitleSize()=>GraphSizes()?defaults.GraphTitleSize??20:defaults.TitleSize;
         double DefaultValueSize()=>GraphSizes()?defaults.GraphValueSize??20:defaults.ValueSize;
-        var titleSize=Size(cellBody,"Title size",TitleSize(),8,80,n=>Change(p=>GraphSizes()?p with{GraphTitleSize=n}:p with{TitleSize=n}),DefaultTitleSize());
-        var valueSize=Size(cellBody,"Value size",ValueSize(),8,80,n=>Change(p=>GraphSizes()?p with{GraphValueSize=n}:p with{ValueSize=n}),DefaultValueSize());
+        var titleSize=Size(cellBody,UiLanguage.Caption("Title size"),TitleSize(),8,80,n=>Change(p=>GraphSizes()?p with{GraphTitleSize=n}:p with{TitleSize=n}),DefaultTitleSize());
+        var valueSize=Size(cellBody,kind is MetricKind.FrameAnalysis or MetricKind.FrameDetails or MetricKind.GameFrames or MetricKind.SystemReadings?UiLanguage.Caption("Table text size"):"Value size",ValueSize(),8,80,n=>Change(p=>GraphSizes()?p with{GraphValueSize=n}:p with{ValueSize=n}),DefaultValueSize());
+        if(kind is MetricKind.FrameDetails or MetricKind.GameFrames or MetricKind.SystemReadings or MetricKind.FrameAnalysis)
+            Size(cellBody,UiLanguage.Caption("Row spacing"),current.TableRowSpacing,0,32,
+                n=>Change(p=>p with{TableRowSpacing=n}),defaults.TableRowSpacing);
         if(kind==MetricKind.HardwareSensor){var detailSize=Size(cellBody,"Device text size",current.DetailTextSize,8,80,n=>Change(p=>p with{DetailTextSize=n}),defaults.DetailTextSize);detailSize.Name="SensorDetailTextSize";}
         Slider? intervalSize=null;
         refreshTextSizes=()=>
@@ -173,9 +198,18 @@ internal sealed class SensorCellEditor:SettingsWindow
             tabBody.Children.Add(new TextBlock{Text="Default uses the shared sensor color.",FontSize=12,Margin=new Thickness(0,6,0,0)});
             directionColors.Items.Add(new TabItem{Name=upload?"UPColorTab":"DLColorTab",Header=upload?"UP":"DL",Content=tabBody});
         }
-        void ColorChoice(Panel panel,string title,string? initial,Action<string?> set){Label(panel,title);panel.Children.Add(ColorPicker(initial,set));}
+        void ColorChoice(Panel panel,string title,string? initial,Action<string?> set){Label(panel,UiLanguage.Caption(title));panel.Children.Add(ColorPicker(initial,set));}
         var standardColor=new StackPanel{Name="SensorCellValueColor",Visibility=NormalizeMetric(kind)==MetricKind.Network?Visibility.Collapsed:Visibility.Visible};
-        ColorChoice(standardColor,"Value / data line color",current.Color,c=>Change(p=>p with{Color=c}));colorsBody.Children.Add(standardColor);
+        ColorChoice(standardColor,"Value / data line color",current.Color,c=>Change(p=>p with{Color=c}));
+        if(kind==MetricKind.GameFrames)
+        {
+            var pair=new Grid{Margin=new Thickness(0,4,0,0)};
+            pair.ColumnDefinitions.Add(new ColumnDefinition());pair.ColumnDefinitions.Add(new ColumnDefinition());
+            var titleColor=new StackPanel();
+            ColorChoice(titleColor,"Title color",current.TitleColor,c=>Change(p=>p with{TitleColor=c}));
+            Grid.SetColumn(titleColor,1);pair.Children.Add(standardColor);pair.Children.Add(titleColor);colorsBody.Children.Add(pair);
+        }
+        else colorsBody.Children.Add(standardColor);
         if(kind==MetricKind.GpuStatus)ColorChoice(colorsBody,"Clock color",current.GpuClockColor,c=>Change(p=>p with{GpuClockColor=c}));
         if(kind==MetricKind.DiskStatus){
             ColorChoice(colorsBody,"Read color",current.DiskReadColor,c=>Change(p=>p with{DiskReadColor=c}));
@@ -188,7 +222,7 @@ internal sealed class SensorCellEditor:SettingsWindow
             ColorChoice(colorsBody,"Current usage value color",current.CpuPowerColor,c=>Change(p=>p with{CpuPowerColor=c}));
         }
         if(kind==MetricKind.GpuStatus)ColorChoice(colorsBody,"Current usage value color",current.GpuPowerColor,c=>Change(p=>p with{GpuPowerColor=c}));
-        ColorChoice(colorsBody,"Title color",current.TitleColor,c=>Change(p=>p with{TitleColor=c}));
+        if(kind!=MetricKind.GameFrames)ColorChoice(colorsBody,"Title color",current.TitleColor,c=>Change(p=>p with{TitleColor=c}));
         var guideFields=new StackPanel();colorsBody.Children.Add(guideFields);
         ColorChoice(guideFields,"Guide color",current.GuideColor,c=>Change(p=>p with{GuideColor=c}));
         Size(guideFields,"Guide opacity (%)",current.GuideOpacity*100,0,100,n=>Change(p=>p with{GuideOpacity=n/100}));

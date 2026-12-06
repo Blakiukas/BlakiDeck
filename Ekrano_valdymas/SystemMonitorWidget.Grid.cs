@@ -19,6 +19,7 @@ public partial class SystemMonitorWidget
     private Point cellGrab;
     private void Metric_TouchDown(object sender,System.Windows.Input.TouchEventArgs e)
     {
+        if(IsAnalysisButton(e.OriginalSource))return;
         if(cellTouch!=null||sender is not System.Windows.Controls.Border {DataContext:MonitorSlot slot} border)return;
         cellTouch=e.TouchDevice;pressedSlot=slot;dragStart=e.GetTouchPoint(this).Position;cellGrab=e.GetTouchPoint(border).Position;
         liveGridStart=CaptureGridLayout().Cells.FirstOrDefault(c=>c.Slot==Slots.IndexOf(slot));liveGridChanged=false;liveGridGesture=false;
@@ -94,7 +95,7 @@ public partial class SystemMonitorWidget
         if(grid.Cells.FirstOrDefault(c=>c.Slot==cell.Slot)!=cell){GridLayout=grid.Move(cell);liveGridChanged=true;}
         return true;
     }
-    public static readonly DependencyProperty GridLayoutProperty=DependencyProperty.Register(nameof(GridLayout),typeof(MonitorGridLayout),typeof(SystemMonitorWidget),new PropertyMetadata(null));
+    public static readonly DependencyProperty GridLayoutProperty=DependencyProperty.Register(nameof(GridLayout),typeof(MonitorGridLayout),typeof(SystemMonitorWidget),new PropertyMetadata(null,(d,_)=>((SystemMonitorWidget)d).OnPropertyChanged(nameof(DisplayGridLayout))));
     public MonitorGridLayout? GridLayout {get=>(MonitorGridLayout?)GetValue(GridLayoutProperty);private set=>SetValue(GridLayoutProperty,value);}
     private string GridFile=>settingsFile+".grid.json";
     private int GridColumns=>ViewKey=="full"?18:ViewKey=="wide"||WideLayout?12:6;
@@ -133,45 +134,84 @@ public partial class SystemMonitorWidget
     {
         return FactoryPreset(selectedPreset).Grid;
     }
-    internal MonitorGridEditor CreateLayoutEditor()=>new(this);
-    internal static (int W,int H)[] NewSensorSizes(MetricKind? kind)=>kind is MetricKind.CpuStatus or MetricKind.GpuStatus or MetricKind.DiskStatus
-        ?[(6,12),(6,8),(4,12),(4,8),(4,6),(2,4),(1,4),(2,2),(1,2)]
-        :[(2,4),(1,4),(2,2),(1,2)];
-    internal MonitorGridCell? FindFreeSensorCell()
+    private MonitorGridLayout? editorPreview;
+    private MonitorSlot[]? editorSlots;
+    public MonitorGridLayout? DisplayGridLayout=>editorPreview??GridLayout;
+    public IEnumerable<MonitorSlot> DisplaySlots=>editorSlots is {} preview?preview:ActiveSlots;
+
+    internal void PreviewEditorLayout(MonitorGridLayout layout,IReadOnlyDictionary<int,MetricKind?> changes)
     {
-        var grid=CaptureGridLayout();
-        int slot=Enumerable.Range(0,Slots.Count).Except(grid.Cells.Select(c=>c.Slot)).DefaultIfEmpty(-1).First();
-        if(slot<0)return null;
-        foreach(var size in new[]{(W:2,H:4),(W:1,H:4),(W:2,H:2),(W:1,H:2)})
-            for(int y=0;y<=grid.Rows-size.H;y++)for(int x=0;x<=grid.Columns-size.W;x++)
-            {var cell=new MonitorGridCell(slot,x,y,size.W,size.H);if(grid.Fits(cell,slot))return cell;}
-        return null;
+        var previous=editorPreview;
+        editorPreview=layout;
+        OnPropertyChanged(nameof(DisplayGridLayout));
+        var next=new MonitorSlot[layout.Cells.Length];
+        for(int i=0;i<next.Length;i++){
+            var cell=layout.Cells[i];
+            if(!changes.TryGetValue(cell.Slot,out var kind)){next[i]=Slots[cell.Slot];continue;}
+            if(previous!=null && editorSlots!=null && i<editorSlots.Length && previous.Cells[i].Slot==cell.Slot &&
+                editorSlots[i].PreviewAppearance!=null && editorSlots[i].TransferTarget==(kind.HasValue?"sensor:"+kind:null)){
+                next[i]=editorSlots[i];continue;
+            }
+            var slot=new MonitorSlot(kind??MetricKind.CpuLoad);
+            slot.SetContent(kind.HasValue?"sensor:"+kind:null);
+            slot.PreviewAppearance=SensorFactoryDefaults.ForView(ViewKey,slot.Kind);
+            slot.SetPresentation(slot.PreviewAppearance);
+            slot.SetLargeGraph(cell.LargeGraph);
+            slot.Update(Latest.GetValueOrDefault(slot.Kind),TotalRam,colorIntensity,LatestCoreLoads);
+            next[i]=slot;
+        }
+        if(editorSlots==null || !editorSlots.SequenceEqual(next)){
+            editorSlots=next;
+            OnPropertyChanged(nameof(DisplaySlots));
+        }
+    }
+    internal void EndEditorPreview()
+    {
+        if(editorPreview==null)return;
+        editorPreview=null;editorSlots=null;
+        OnPropertyChanged(nameof(DisplayGridLayout));OnPropertyChanged(nameof(DisplaySlots));
+    }
+    private void EditLayout_Click(object sender,RoutedEventArgs e){e.Handled=true;CreateLayoutEditor().ShowDialog();}
+    internal MonitorGridEditor CreateLayoutEditor()=>new(this);
+    internal Size LayoutSurfaceSize=>monitorCells.ActualWidth>0 && monitorCells.ActualHeight>0
+        ? monitorCells.RenderSize : new Size(GridColumns*90,288);
+
+    internal (MonitorGridCell Cell,bool Fits) SensorPlacement(MonitorGridLayout grid,MetricKind? kind,int existingSlot=-1)
+    {
+        var size=kind.HasValue?SensorFootprints.Minimum(kind.Value,ViewKey):new Size(1,1);
+        var area=LayoutSurfaceSize;
+        int width=Math.Max(1,(int)Math.Ceiling(size.Width*grid.Columns/area.Width));
+        int height=Math.Max(2,(int)Math.Ceiling(size.Height*grid.Rows/area.Height));
+        int slot=existingSlot>=0?existingSlot:Enumerable.Range(0,Slots.Count).Except(grid.Cells.Select(c=>c.Slot)).FirstOrDefault(-1);
+        var candidate=new MonitorGridCell(slot,0,0,width,height);
+        var previous=grid.Cells.FirstOrDefault(c=>c.Slot==slot);
+        if(previous!=null){
+            var atPrevious=candidate with{X=previous.X,Y=previous.Y};
+            if(grid.Fits(atPrevious,slot))return (atPrevious,true);
+        }
+        if(slot>=0)
+            for(int y=0;y<=grid.Rows-height;y++)
+                for(int x=0;x<=grid.Columns-width;x++){
+                    var cell=candidate with{X=x,Y=y};
+                    if(grid.Fits(cell,slot))return (cell,true);
+                }
+        return (candidate,false);
     }
     internal bool AddSensorInFreeSpace(MetricKind kind)
     {
-        if(FindFreeSensorCell() is not {} cell)return false;
         var grid=CaptureGridLayout();
-        foreach(var size in NewSensorSizes(kind))
-        {
-            var fit=(from y in Enumerable.Range(0,Math.Max(0,grid.Rows-size.H+1)) from x in Enumerable.Range(0,Math.Max(0,grid.Columns-size.W+1))
-                     let c=cell with{X=x,Y=y,Width=size.W,Height=size.H} where grid.Fits(c,c.Slot) select c).FirstOrDefault();
-            if(fit!=null){cell=fit;break;}
-        }
-        Slots[cell.Slot].IsActive=true;
+        var (cell,fits)=SensorPlacement(grid,kind);
+        if(!fits)return false;
         ApplyEditorLayout(grid with{Cells=[..grid.Cells,cell]},new Dictionary<int,MetricKind?>{{cell.Slot,kind}});
         return true;
     }
     internal void FitNewStatusCell(int slot,MetricKind kind)
     {
-        if(kind is not (MetricKind.CpuStatus or MetricKind.GpuStatus or MetricKind.DiskStatus))return;
-        var grid=CaptureGridLayout();var old=grid.Cells.FirstOrDefault(c=>c.Slot==slot);if(old==null)return;
-        foreach(var size in NewSensorSizes(kind).Where(s=>s.W*s.H>old.Width*old.Height))
-        {
-            var fit=(from y in Enumerable.Range(0,Math.Max(0,grid.Rows-size.H+1)) from x in Enumerable.Range(0,Math.Max(0,grid.Columns-size.W+1))
-                     let c=old with{X=x,Y=y,Width=size.W,Height=size.H} where grid.Fits(c,slot)
-                     orderby Math.Abs(x-old.X)+Math.Abs(y-old.Y) select c).FirstOrDefault();
-            if(fit!=null){ApplyGridLayout(grid.Move(fit));SaveSlots();return;}
-        }
+        if(!IsStatus(kind))return;
+        var grid=CaptureGridLayout();var old=grid.Cells.FirstOrDefault(c=>c.Slot==slot);
+        if(old==null)return;
+        var (cell,fits)=SensorPlacement(grid,kind,slot);
+        if(fits && (cell.Width>old.Width || cell.Height>old.Height)){ApplyGridLayout(grid.Move(cell));SaveSlots();}
     }
     internal MonitorGridCell? FreeCellAt(Point point,Size area)
     {

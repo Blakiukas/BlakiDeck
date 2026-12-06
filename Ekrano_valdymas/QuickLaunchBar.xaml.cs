@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -1645,6 +1645,7 @@ namespace Ekrano_valdymas
 
         private void Slot_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (e.StylusDevice?.TabletDevice.Type == TabletDeviceType.Touch) return;
             if (sender is not Border { DataContext: QuickLaunchSlot slot })
                 return;
 
@@ -1658,6 +1659,7 @@ namespace Ekrano_valdymas
 
         private void Slot_PreviewMouseMove(object sender, MouseEventArgs e)
         {
+            if (e.StylusDevice?.TabletDevice.Type == TabletDeviceType.Touch) return;
             if (_pressedShortcut is null || _shortcutDragStarted || e.LeftButton != MouseButtonState.Pressed)
                 return;
 
@@ -1703,6 +1705,7 @@ namespace Ekrano_valdymas
 
         private void Slot_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (e.StylusDevice?.TabletDevice.Type == TabletDeviceType.Touch) return;
             QuickLaunchSlot? slot = _pressedShortcut;
             _pressedShortcut = null;
 
@@ -2159,7 +2162,7 @@ namespace Ekrano_valdymas
             public void SetTarget(string? target, string? displayName)
             {
                 if(!string.Equals(_target,target,StringComparison.Ordinal)){presentation=null;iconPath=null;}iconPath=null;
-                _target = string.IsNullOrWhiteSpace(target)||LegacyAirthingsStatusTarget.IsTarget(target) ? null : target;
+                _target = string.IsNullOrWhiteSpace(target)||SystemMonitorWidget.IsRetiredFrameTarget(target)||LegacyAirthingsStatusTarget.IsTarget(target) ? null : target;
                 _displayName = string.IsNullOrWhiteSpace(displayName)
                     ? LanguageManager.Text("Shortcut", "Nuoroda")
                     : displayName;

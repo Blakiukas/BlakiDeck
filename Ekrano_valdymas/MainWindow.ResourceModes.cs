@@ -26,7 +26,7 @@ public partial class MainWindow
     private string ResourceSettingsPath=>Path.Combine(settingsFolder,"resource-mode.json");
     internal ResourceMode EffectiveResourceMode=>ResourcePolicy.Mode;
     internal bool AutomaticGameMode=>resourceSettings.GameAuto;
-    private bool NeedsGameDetection=>resourceSettings.GameAuto||resourceSettings.Mode==ResourceMode.Game;
+    private DateTime nextGameIconAttempt;
     private void InitializeResourceModes()
     {
         try{if(File.Exists(ResourceSettingsPath))resourceSettings=JsonSerializer.Deserialize<ResourceModeSettings>(File.ReadAllText(ResourceSettingsPath))??new();}catch{}
@@ -50,7 +50,7 @@ public partial class MainWindow
         resourceAutoItem.Click+=(_,_)=>
         {
             resourceSettings=resourceSettings with{GameAuto=resourceAutoItem.IsChecked==true};
-            if(!NeedsGameDetection){gameScanRevision++;ClearGameDetection();}
+            
             UpdateGameDetectionTimer();
             SaveResourceMode();ApplyResourceMode();_=ScanGameAsync();
         };
@@ -64,13 +64,13 @@ public partial class MainWindow
     {
         if(!Enum.IsDefined(mode))mode=ResourceMode.Normal;
         resourceSettings=resourceSettings with{Mode=mode};
-        if(!NeedsGameDetection){gameScanRevision++;ClearGameDetection();}
+        
         UpdateGameDetectionTimer();SaveResourceMode();ApplyResourceMode();
         if(DiagnosticState.Root==null)_=ScanGameAsync();
     }
     private void UpdateGameDetectionTimer()
     {
-        if(NeedsGameDetection&&DiagnosticState.Root==null)resourceModeTimer.Start();else resourceModeTimer.Stop();
+        if(DiagnosticState.Root==null)resourceModeTimer.Start();else resourceModeTimer.Stop();
     }
     private void SaveResourceMode()
     {
@@ -82,35 +82,39 @@ public partial class MainWindow
         detectedGame=null;detectedGameProcess=null;detectedGameIcon=null;
         gameSessionClock.Reset();gameElapsedOverridden=false;gameElapsedForProbe=null;
     }
+    internal GameApplicationDetector.GameProcess? DetectedGameProcess => detectedGameProcess;
     private TimeSpan? CurrentGameElapsed=>gameElapsedOverridden?gameElapsedForProbe:gameSessionClock.Elapsed;
     private void UpdateGameElapsed()
     {
-        bool display=NeedsGameDetection&&(gameSessionClock.Process!=null||detectedGame!=null);
+        bool display=gameSessionClock.Process!=null||detectedGame!=null;
         quickLaunchBar.SetGameElapsedRunning(gameElapsedOverridden||gameSessionClock.IsRunning);
         quickLaunchBar.SetGameModeIndicator(display,display?detectedGameIcon:null,display?CurrentGameElapsed:null);
     }
     private async Task ScanGameAsync()
     {
-        if(!NeedsGameDetection||gameScanRunning)return;
+        if(DiagnosticState.Root!=null||gameScanRunning)return;
         int revision=gameScanRevision;
         gameScanRunning=true;
         try
         {
-            var game=await Task.Run(gameDetector.ReadProcess);
-            if(applicationClosing||!NeedsGameDetection||revision!=gameScanRevision)return;
-            if(game==detectedGameProcess)return;
-            var previous=gameSessionClock.Process;
-            gameSessionClock.Start(game);gameElapsedOverridden=false;gameElapsedForProbe=null;
-            detectedGameProcess=game;detectedGame=game is {IsSuspended:false}?game.Application:null;
-            bool sameApplication=GameSessionClock.SameGame(previous,game);
-            if(game!=null&&!sameApplication)detectedGameIcon=null;
-            ApplyResourceMode();
-            if(game==null||(sameApplication&&detectedGameIcon!=null))return;
-            // Extract once on a worker for this exact process. A late result
-            // must not restore an icon after Auto is disabled or the game exits.
+            var game=await Task.Run(gameDetector.ReadRunningGame);
+            if(applicationClosing||revision!=gameScanRevision)return;
+            if(game!=detectedGameProcess)
+            {
+                if(!GameSessionClock.SameGame(gameSessionClock.Process,game))
+                {
+                    detectedGameIcon=null;
+                    nextGameIconAttempt=DateTime.MinValue;
+                }
+                gameSessionClock.Start(game);gameElapsedOverridden=false;gameElapsedForProbe=null;
+                detectedGameProcess=game;detectedGame=game is {IsSuspended:false}?game.Application:null;
+                ApplyResourceMode();
+            }
+            if(game==null||detectedGameIcon!=null||DateTime.UtcNow<nextGameIconAttempt)return;
+            nextGameIconAttempt=DateTime.UtcNow.AddSeconds(15);
             var gameIcon=await Task.Run(()=>GameApplicationIcon.ReadForProcess(game.Application,game.ProcessId));
-            if(applicationClosing||!NeedsGameDetection||revision!=gameScanRevision||game!=detectedGameProcess)return;
-            detectedGameIcon=gameIcon;ApplyResourceMode();
+            if(applicationClosing||revision!=gameScanRevision||game!=detectedGameProcess)return;
+            detectedGameIcon=gameIcon;UpdateGameElapsed();
         }
         finally{gameScanRunning=false;}
     }

@@ -8,7 +8,7 @@
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
 		<AssemblyName>BlakiDeck</AssemblyName>
-		<Version>1.0.10</Version>
+		<Version>1.0.11</Version>
 		<Product>BlakiDeck</Product>
 		<Title>BlakiDeck</Title>
 		<Company>Blakiukas</Company>
@@ -25,7 +25,11 @@
     </PropertyGroup>
 
 	<ItemGroup>
+        <!-- Use WPF's WM_POINTER backend so device changes refresh the touch device list. -->
+        <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.21" />
+        <RuntimeHostConfigurationOption Include="Switch.System.Windows.Input.Stylus.EnablePointerSupport" Value="true" />
         <EmbeddedResource Include="Assets\FactoryDefaults.json" LogicalName="BlakiDeck.FactoryDefaults.json" />
+        <EmbeddedResource Include="Assets\SecondMonitorDefaults.json" LogicalName="BlakiDeck.SecondMonitorDefaults.json" />
         <EmbeddedResource Include="Languages\*.json" WithCulture="false" LogicalName="BlakiDeck.Ui.%(Filename)" />
 		<PackageReference Include="LibreHardwareMonitorLib" Version="0.9.7-pre709" />
 		<PackageReference Include="NAudio" Version="3.0.0-preview.19" />
@@ -34,7 +38,8 @@
 
 	<ItemGroup>
 		<Resource Include="BlakiHud\imported-profile.json;BlakiHud\Fonts\*.ttf" />
-		<Resource Include="Assets\AppIcon.ico" />
+		<Content Include="Tools\PresentMon\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <Resource Include="Assets\AppIcon.ico" />
         <EmbeddedResource Include="..\docs\help-lt-draft.txt" LogicalName="BlakiDeck.Help.lt" />
         <EmbeddedResource Include="..\docs\help-ru.txt" LogicalName="BlakiDeck.Help.ru" />
         <EmbeddedResource Include="..\docs\help-de.txt" LogicalName="BlakiDeck.Help.de" />

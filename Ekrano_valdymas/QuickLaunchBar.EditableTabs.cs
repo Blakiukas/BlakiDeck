@@ -186,6 +186,7 @@ public partial class QuickLaunchBar
         var shadow=new System.Windows.Media.Effects.DropShadowEffect{Color=Colors.Black,Opacity=1,BlurRadius=11,ShadowDepth=4,Direction=270};
         shadow.Freeze();return shadow;
     }
+    internal Func<int,string?>? TabIconStyle {get;set;}
     private void RenderEditableTab(int index)
     {
         if (index < 0 || index >= editableTabBorders.Length || index >= TabCount) return;
@@ -218,7 +219,7 @@ public partial class QuickLaunchBar
                 try
                 {
                     var bitmap=IconBitmap.Load(p.Icon);
-                    icon=new AdaptiveIconImage{SkinIcon=true,ShortcutTarget=TabIconEffectTarget(index),Source=bitmap,Stretch=Stretch.Uniform};
+                    icon=new AdaptiveIconImage{OwnerTab=index,OwnerStyle=()=>TabIconStyle?.Invoke(index)??"original",SkinIcon=true,ShortcutTarget=TabIconEffectTarget(index),Source=bitmap,Stretch=Stretch.Uniform};
                     // Filter the original at the final composed scale, including dashboard zoom and DPI.
                     RenderOptions.SetBitmapScalingMode(icon,BitmapScalingMode.HighQuality);
                 }
@@ -370,8 +371,8 @@ public partial class QuickLaunchBar
         bool editingLight=MusicFinish.IsLight;
         var font=new FontEditor(textFields,draft.FontFamily,draft.Bold,draft.Italic,barAppearance.EffectFor(editingLight),editingLight?"Light skin effect — all tabs (0 = off, 1 = default)":"Dark skin effect — all tabs (0 = off, 1 = default)");
         string effectTarget=TabIconEffectTarget(index);
-        var iconEffect=ShortcutIconEffect.Editor(panel,effectTarget);
-        iconEffect.SelectionChanged+=(_,_)=>ShortcutIconEffect.Preview(effectTarget,AppearanceEditorUi.Selected(iconEffect));
+        var iconEffect=ShortcutIconEffect.Editor(panel,effectTarget,tab:index);
+        iconEffect.SelectionChanged+=(_,_)=>ShortcutIconEffect.Preview(effectTarget,AppearanceEditorUi.Selected(iconEffect),index);
         AppearanceEditorUi.Help(panel,"Changes preview immediately. Save keeps them; Cancel restores the previous appearance.");
         bool iconWasChosen=false;
         void UpdatePreview(bool pulse=false)
@@ -400,7 +401,7 @@ public partial class QuickLaunchBar
                 if(DefaultIconCatalog.ChooseImage(dialog) is not string path)return;
                 icon.Text=path;iconWasChosen=true;UpdatePreview(true);
         };
-        dialog.Closed+=(_,_)=>{ShortcutIconEffect.Preview(effectTarget,null);tabPreview=null;barBackgroundPreview=null;lightEffectPreview=null;darkEffectPreview=null;tabPreviewIndex=-1;UpdateTabVisuals();ApplyBarMaterial();};
+        dialog.Closed+=(_,_)=>{ShortcutIconEffect.Preview(effectTarget,null,index);tabPreview=null;barBackgroundPreview=null;lightEffectPreview=null;darkEffectPreview=null;tabPreviewIndex=-1;UpdateTabVisuals();ApplyBarMaterial();};
         footer.Children.Add(MacroUi.Button("Save",(_,_)=>
         {
             if(string.IsNullOrWhiteSpace(name.Text)&&draft.Presentation!="Icon")
@@ -414,7 +415,7 @@ public partial class QuickLaunchBar
             if(iconWasChosen)committed.AutomaticSourceIcon=false;
             candidate.Tabs[index]=committed;
             if(editingLight)candidate.LightEffectStrength=font.Strength;else candidate.DarkEffectStrength=font.Strength;
-            try{ShortcutIconEffect.Save(effectTarget,AppearanceEditorUi.Selected(iconEffect));AtomicJson.Write(appearanceFile,candidate);barAppearance=candidate;dialog.DialogResult=true;}
+            try{ShortcutIconEffect.Save(effectTarget,AppearanceEditorUi.Selected(iconEffect),index);AtomicJson.Write(appearanceFile,candidate);barAppearance=candidate;dialog.DialogResult=true;}
             catch(Exception ex){hint.Text="Could not save: "+ex.Message;}
         }));
         footer.Children.Add(MacroUi.Button("Cancel",(_,_)=>dialog.DialogResult=false));AppearanceEditorUi.Frame(dialog);return dialog;

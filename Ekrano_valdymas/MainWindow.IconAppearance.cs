@@ -24,6 +24,18 @@ public partial class MainWindow
 
     private void InitializeIconAppearanceMenu()
     {
+        quickLaunchBar.TabIconStyle = tab => dashboardLayouts[tab]?.Player?.IconStyle;
+        quickLaunchBar.FirstTabsAdded += (first,end) =>
+        {
+            var clock = quickLaunchBar.CurrentClockAppearance.EffectiveMaterial;
+            for (int tab = first; tab < end; tab++)
+            {
+                var player = dashboardLayouts[tab].Player ??= new TabPlayerSettings();
+                dashboardLayouts[tab].Player = player with { ClockStyle = clock, IconStyle = IconAppearance.Style };
+            }
+            ShortcutIconEffect.ClearUnusedTabDefaults(first,end);
+            AtomicJson.Write(dashboardLayoutsFile,dashboardLayouts);
+        };
         var header=new Grid();
         header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         header.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});

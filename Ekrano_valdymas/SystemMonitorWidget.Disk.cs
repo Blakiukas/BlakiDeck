@@ -41,7 +41,7 @@ public partial class SystemMonitorWidget
     private void QueueDiskRefresh()
     {
         if (readingSource != null || isDisposed || DiagnosticState.Root != null || !sensorsActive ||
-            !History.Activated.Any(IsDiskRate) || Interlocked.Exchange(ref diskPending, 1) != 0) return;
+            (!History.Activated.Any(IsDiskRate) && !presentationsInView.Any(t=>t.NeedsComponentReadings)) || Interlocked.Exchange(ref diskPending, 1) != 0) return;
         _ = Task.Run(() =>
         {
             try

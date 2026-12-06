@@ -20,7 +20,7 @@ using System.Windows.Threading;
 
 namespace Ekrano_valdymas
 {
-    public partial class SystemMonitorWidget : UserControl, IDisposable
+    public partial class SystemMonitorWidget : UserControl, IDisposable, INotifyPropertyChanged
     {
         
         private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -49,11 +49,21 @@ namespace Ekrano_valdymas
             if(present)presentationsInView.Add(tile);else presentationsInView.Remove(tile);
             UpdateSensorActivity();
         }
+        internal static bool IsFrameMetric(MetricKind kind)=>kind is MetricKind.FrameDetails or MetricKind.GameFrames or MetricKind.GameCpuCores || kind is >=MetricKind.FrameApp and <=MetricKind.FrameGpuWait and not MetricKind.FramePcLatency and not MetricKind.FrameStutters;
+        internal readonly PerformanceJournal PerformanceHistory=new();
+        private GameFrameReader? frameReader;
+        // Optional one-shot verification of the readings delivered to visible tiles.
+        private string? frameSamplePath=Environment.GetEnvironmentVariable("BLAKIDECK_FRAME_SAMPLE_PATH");
+        private string? previousProbeState;
+        private string? analysisProbe=Environment.GetEnvironmentVariable("BLAKIDECK_ANALYSIS_SAMPLE_PATH");
+        internal string? FrameReadProblem=>frameReader?.Problem;
         private bool HasCoreDemand => presentationsInView.Any(t=>t.NeedsCoreUpdates);
         internal bool CoreTimerRunningForAudit=>coreTimer.IsEnabled;
         internal long CoreTicksForAudit {get;private set;}
         internal IReadOnlyDictionary<MetricKind,double?> Latest {get;private set;} = new Dictionary<MetricKind,double?>();
+        internal double? TotalVram {get;private set;}
         internal double TotalRam {get;private set;}
+        internal GameCoreReading? LatestGameCores {get;private set;}
         internal IReadOnlyList<double> LatestCoreLoads {get;private set;}=[];
         private CodexUsageSnapshot? codexUsage;
         internal CodexUsageSnapshot? UsageSnapshot=>codexUsage;
@@ -131,7 +141,7 @@ namespace Ekrano_valdymas
             LoadGridLayout();
             InitializePresets();
             MigrateGpuStatus();
-            SizeChanged+=(_,_)=>monitorDragHint.Visibility=ActualWidth>=800?Visibility.Visible:Visibility.Collapsed;
+            SizeChanged+=(_,_)=>{monitorDragHint.Visibility=ActualWidth>=1120?Visibility.Visible:Visibility.Collapsed;monitorHeading.Visibility=ActualWidth>=490?Visibility.Visible:Visibility.Collapsed;};
             if(source!=null&&!File.Exists(settingsFile))SaveSlots();
             timer.Tick += (_, _) =>
             {
@@ -168,13 +178,14 @@ namespace Ekrano_valdymas
             if(!sessionStarted){StopSensors();return;}
             var activated=History.Activated;
             sensorsActive=true;
-            bool gpu=activated.Any(k=>k is >=MetricKind.GpuLoad and <=MetricKind.VramUsed or >=MetricKind.GpuPowerLimit and <=MetricKind.GpuStatus or MetricKind.GpuPump);
+            bool gpu=presentationsInView.Any(t=>t.NeedsComponentReadings)||activated.Any(k=>k is >=MetricKind.GpuLoad and <=MetricKind.VramUsed or >=MetricKind.GpuPowerLimit and <=MetricKind.GpuStatus or MetricKind.GpuPump);
             bool advanced=activated.Any(k=>k is MetricKind.HardwareSensor or MetricKind.CpuPump or MetricKind.GpuPump or >=MetricKind.CpuTemperature and <=MetricKind.CpuFan or MetricKind.GpuTemperature or MetricKind.GpuHotspot or MetricKind.GpuPower or MetricKind.GpuVoltage or MetricKind.GpuFan or MetricKind.DiskRead or MetricKind.DiskWrite or MetricKind.DiskTemperature or MetricKind.DiskWear or MetricKind.DiskHealth);
+            advanced |= presentationsInView.Any(t=>t.NeedsComponentReadings || t.NeedsProcessorGraphTemperature);
             if(gpu&&nvidia==null){nvidia=new();if(DiagnosticState.Root==null)nvidia.Start();}
             if(!gpu){nvidia?.Dispose();nvidia=null;}
             if(advanced&&advancedSensors==null&&DiagnosticState.Root==null){helperStartedAt=Environment.TickCount64;advancedSensors=new();}
             if(!advanced){advancedSensors?.Dispose();advancedSensors=null;}
-            if(advancedSensors!=null)advancedSensors.IncludeStorage=activated.Any(IsDisk);
+            if(advancedSensors!=null)advancedSensors.IncludeStorage=activated.Any(IsDisk)||presentationsInView.Any(t=>t.NeedsComponentReadings);
             hardwareRequested=gpu||advanced;
             if(!hardwareRequested)ReleaseLocalHardware();
             if(HasCoreDemand)coreTimer.Start();else coreTimer.Stop();
@@ -182,6 +193,7 @@ namespace Ekrano_valdymas
         }
         private void StopSensors()
         {
+            frameReader?.Dispose();frameReader=null;
             sensorsActive=false;timer.Stop();coreTimer.Stop();
             nvidia?.Dispose();nvidia=null;advancedSensors?.Dispose();advancedSensors=null;
             hardwareRequested=false;ReleaseLocalHardware();HardwareReaderSourceForAudit="Inactive";
@@ -328,6 +340,7 @@ namespace Ekrano_valdymas
             NvidiaSnapshot nv = nvidia?.ReadFor(GpuTelemetrySelection.Current)??new(null,null,null,null,null);
             AdvancedSensorSnapshot advanced = advancedSensors?.Read() ??
                 new(null, null, null, null, null, null, null, null, null);
+            LatestGameCores=advanced.GameCores;
             var currentGpu=GpuTelemetrySelection.Current?.Id;
             if(historyGpuId!=currentGpu){History.ClearGpu();historyGpuId=currentGpu;}
             if(hardwareSample.Id!=currentGpu||currentGpu==null)values=values.ToDictionary(p=>p.Key,p=>MetricGroup(p.Key)=="GPU"?(double?)null:p.Value);
@@ -377,12 +390,53 @@ namespace Ekrano_valdymas
                 [MetricKind.GpuThermalLimitActive] = nv.Flag(0x60)
             };
 
+            if(DiagnosticState.Root==null&&presentationsInView.Any(t=>t.NeedsFrames))
+            {
+                frameReader??=new GameFrameReader(PerformanceHistory,(sensorWindow as MainWindow)?.DetectedGameProcess);
+                frameReader.Analyze=analysisProbe!=null;
+                frameReader.HelperExpected=advancedSensors!=null && (advanced.HasHardwareSnapshot || advanced.FrameEvidence!=null);
+                frameReader.HelperEvidence=advanced.FrameEvidence;
+                if(advancedSensors!=null)advancedSensors.TimingQueries=frameReader.Analyze?PerformanceHistory.Queries():[];
+                if(advancedSensors!=null)advancedSensors.AnalysisPid=frameReader.Analyze?frameReader.ObservedPid:0;
+                foreach(var pair in frameReader.Read())merged[pair.Key]=pair.Value;
+            }
+            else { if(advancedSensors!=null)advancedSensors.AnalysisPid=0;frameReader?.Dispose();frameReader=null; }
             gpuPowerScope=nv.Power.HasValue?"BOARD":matchingGpu&&advanced.GpuPower.HasValue?advanced.GpuPowerScope:hardwareSample.Scope;
             storageSnapshot=advanced.Storage??[];
             gpuSnapshot=nv;
+            TotalVram=nv.VramTotalGb;
+            if(TotalVram is not >0 && currentGpu!=null && presentationsInView.Any(t=>t.NeedsComponentReadings)){
+                var adapterCapacity=HardwareTelemetry.Readings.FirstOrDefault(r=>r.Id.StartsWith(currentGpu+"/",StringComparison.OrdinalIgnoreCase)&&r.Name=="GPU Memory Total"&&r.Unit=="MB"&&r.Fresh&&r.ValidValue);
+                TotalVram=adapterCapacity?.Value*1e6/1073741824d;
+            }
             RecordDiskHistory(networkNow);
-            LatestCoreLoads=coreLoads;TotalRam=totalGb;Latest=merged;History.Record(networkNow,merged,networkReading.IntervalStart);
+            LatestCoreLoads=coreLoads;TotalRam=totalGb;
+            History.Record(networkNow,merged,networkReading.IntervalStart);
+            // Held display values must never become new samples in history or diagnostics.
+            Latest=merged;
+            if (frameReader != null && !merged.ContainsKey(MetricKind.FrameApp))
+            {
+                var held=frameReader.DisplayReadings();
+                if (held.Count>0)
+                {
+                    var display=new Dictionary<MetricKind,double?>(merged);
+                    foreach(var pair in held)display[pair.Key]=pair.Value;
+                    Latest=display;
+                }
+            }
             PublishReadings();
+            if(analysisProbe is {} path && PerformanceHistory.Latest is {} measured){
+                var state=measured.WindowsEvents?"Available":advanced.FrameEvidence?.Failure??advancedSensors?.Problem??"Waiting";
+                if(previousProbeState!=state){
+                    previousProbeState=state;if(measured.WindowsEvents)analysisProbe=null;
+                    try{AtomicJson.Write(path,new{measured,state});}catch(Exception error){InteractionDiagnostics.RecordFailure("Analysis sample",error);}
+                }
+            }
+            if(frameSamplePath is {} target && merged.GetValueOrDefault(MetricKind.FrameLow1)>0){
+                frameSamplePath=null;
+                try{AtomicJson.Write(target,merged.Where(p=>IsFrameMetric(p.Key)).ToDictionary(p=>p.Key.ToString(),p=>p.Value));}
+                catch(Exception error){InteractionDiagnostics.RecordFailure("Frame sample",error);}
+            }
             if(DiagnosticState.Root==null&&!codexPending&&MonitorHistory.Now>=nextCodexRead&&History.Activated.Any(k=>k is MetricKind.CodexFiveHour or MetricKind.CodexWeekly))
             {
                 codexPending=true;nextCodexRead=MonitorHistory.Now+60;
@@ -393,7 +447,7 @@ namespace Ekrano_valdymas
         private void PublishReadings()
         {
             if(!suspended&&IsLoaded&&IsVisible&&sensorWindow?.WindowState!=WindowState.Minimized)
-                foreach(var slot in ActiveSlots.Where(s=>s.IsActive&&!s.IsShortcut))slot.Update(Latest.GetValueOrDefault(slot.Kind),TotalRam,colorIntensity,LatestCoreLoads);
+                foreach(var slot in DisplaySlots.Where(s=>s.IsActive&&!s.IsShortcut))slot.Update(Latest.GetValueOrDefault(slot.Kind),TotalRam,colorIntensity,LatestCoreLoads);
             ReadingsChanged?.Invoke();
             if(HasCoreDemand)coreTimer.Start();else coreTimer.Stop();
         }
@@ -444,7 +498,7 @@ namespace Ekrano_valdymas
             double? average = loads.Count == 0 ? null : loads.Average();
             LatestCoreLoads=loads;
             Latest=new Dictionary<MetricKind,double?>(Latest){[MetricKind.CpuCoreLoad]=average};
-            foreach (MonitorSlot slot in ActiveSlots.Where(slot => !suspended&&IsVisible&&slot.IsActive&&!slot.IsShortcut&&slot.Kind == MetricKind.CpuCoreLoad))
+            foreach (MonitorSlot slot in DisplaySlots.Where(slot => !suspended&&IsVisible&&slot.IsActive&&!slot.IsShortcut&&slot.Kind == MetricKind.CpuCoreLoad))
                 slot.Update(average, 0, colorIntensity, loads);
             CoreTicksForAudit++;
             CoreReadingsChanged?.Invoke();
@@ -463,8 +517,18 @@ namespace Ekrano_valdymas
         }
 
         private static SensorTile? FindSensorTile(DependencyObject root){if(root is SensorTile tile)return tile;for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var match=FindSensorTile(VisualTreeHelper.GetChild(root,i));if(match!=null)return match;}return null;}
+        private static bool IsAnalysisButton(object source)
+        {
+            for(var element=source as DependencyObject;element is Visual;element=VisualTreeHelper.GetParent(element))
+            {
+                if(element is Button)return true;
+                if(element is SensorTile)break;
+            }
+            return false;
+        }
         private void Metric_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if(IsAnalysisButton(e.OriginalSource))return;
             if (sender is Border { DataContext: MonitorSlot slot })
             {
                 metricClick?.Cancel();if(e.ClickCount==2&&(slot.Shortcut==null||slot.Shortcut.IsEmpty||UsageMini.IsTarget(slot.Shortcut.Target)||slot.Shortcut.Target==MacroLibraryCard.ClockTarget)){pressedSlot=null;liveGridStart=null;liveGridGesture=false;e.Handled=true;FindSensorTile((DependencyObject)sender)?.EditCell();return;}
@@ -571,7 +635,7 @@ namespace Ekrano_valdymas
         {
             CpuLoad, CpuCoreLoad, CpuTemperature, CpuPower, CpuVoltage, CpuFan,
             GpuLoad, GpuTemperature, GpuHotspot, GpuPower, GpuVoltage, GpuFan, VramUsed,
-            MemoryUsed, MemoryLoad, Network, CodexFiveHour, CodexWeekly, NetworkDownload, NetworkUpload, DiskRead, DiskWrite, DiskTemperature, DiskWear, DiskHealth, GpuPowerLimit, GpuPowerLimitActive, GpuThermalLimitActive, GpuLimitReason, GpuClock, GpuStatus, CpuPump, GpuPump, CpuStatus, DiskStatus, HardwareSensor, CpuEffectiveClock
+            MemoryUsed, MemoryLoad, Network, CodexFiveHour, CodexWeekly, NetworkDownload, NetworkUpload, DiskRead, DiskWrite, DiskTemperature, DiskWear, DiskHealth, GpuPowerLimit, GpuPowerLimitActive, GpuThermalLimitActive, GpuLimitReason, GpuClock, GpuStatus, CpuPump, GpuPump, CpuStatus, DiskStatus, HardwareSensor, CpuEffectiveClock, FrameApp, FrameDisplayed, FrameLow1, FrameLow01, FrameTime, FrameCpuBusy, FrameGpuBusy, FrameStutters, FramePcLatency, FrameGeneration, FrameAnalysis, FrameCpuWait, FrameGpuWait, FrameSlowFactor, FrameDetails, GameCpuCores, GameFrames, SystemReadings
         }
 
         public sealed partial class MonitorSlot : INotifyPropertyChanged
@@ -581,6 +645,7 @@ namespace Ekrano_valdymas
             private Brush valueBrush = Brushes.White;
             private bool isActive = true;
             private double[] smoothedCoreLoads = Array.Empty<double>();
+            internal MetricPresentation? PreviewAppearance { get; set; }
             public MonitorSlot(MetricKind value) => kind = value;
             public MetricKind Kind
             {
@@ -601,7 +666,7 @@ namespace Ekrano_valdymas
             public bool IsActive { get => isActive; set { isActive = value; Notify(); } }
             public bool IsCoreLoad => Kind == MetricKind.CpuCoreLoad;
             public bool IsMemoryUsed => Kind == MetricKind.MemoryUsed;
-            public ObservableCollection<CoreBar> CoreBars { get; } = new();
+            internal double[] CorePercentages => smoothedCoreLoads;
             public string DisplayValue { get => displayValue; private set { displayValue = value; Notify(); } }
             public string ValueNumber => IsMemoryUsed
                 ? SplitValue(DisplayValue).number.Split('/')[0]
@@ -634,12 +699,6 @@ namespace Ekrano_valdymas
                         }
                     }
                     value = smoothedCoreLoads.Length == 0 ? null : smoothedCoreLoads.Average();
-                    while (CoreBars.Count > smoothedCoreLoads.Length)
-                        CoreBars.RemoveAt(CoreBars.Count - 1);
-                    while (CoreBars.Count < smoothedCoreLoads.Length)
-                        CoreBars.Add(new CoreBar());
-                    for (int index = 0; index < smoothedCoreLoads.Length; index++)
-                        CoreBars[index].Height = smoothedCoreLoads[index] * 0.34 + 2;
                 }
                 DisplayValue = MetricInfo.Format(Kind, value, totalRam);
                 Notify(nameof(ValueNumber)); Notify(nameof(ValueSecondary)); Notify(nameof(ValueUnit));
@@ -656,26 +715,22 @@ namespace Ekrano_valdymas
             }
         }
 
-        public sealed class CoreBar : INotifyPropertyChanged
-        {
-            private double height;
-            public double Height
-            {
-                get => height;
-                set
-                {
-                    if (Math.Abs(height - value) < 0.05) return;
-                    height = value;
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Height)));
-                }
-            }
-            public event PropertyChangedEventHandler? PropertyChanged;
-        }
-
         private static class MetricInfo
         {
             public static string Label(MetricKind kind) => kind switch
             {
+                MetricKind.FrameApp => "Game FPS",
+                MetricKind.FrameDisplayed => "FPS (Displayed)",
+                MetricKind.FrameLow1 => "1% LOW",
+                MetricKind.FrameLow01 => "0.1% LOW",
+                MetricKind.FrameTime => UiLanguage.Caption("Longest frame (1 s)"),
+                MetricKind.FrameCpuBusy => "CPU BUSY",
+                MetricKind.FrameGpuBusy => "GPU BUSY",
+                MetricKind.FrameGeneration => "FRAME GENERATION", MetricKind.FrameAnalysis => "FPS info",
+                MetricKind.GameCpuCores => "CPU CORES GAME",
+                MetricKind.GameFrames => UiLanguage.Caption("Game frames"),
+                MetricKind.SystemReadings => UiLanguage.Caption("System readings"),
+                MetricKind.FrameDetails => UiLanguage.Caption("Performance details"),
                 MetricKind.DiskRead => "DISK READ", MetricKind.DiskWrite=>"DISK WRITE", MetricKind.DiskTemperature=>"DISK TEMP", MetricKind.DiskWear=>"DISK WEAR", MetricKind.DiskHealth=>"DISK HEALTH",
                 MetricKind.GpuPowerLimit=>"GPU POWER LIMIT", MetricKind.GpuPowerLimitActive=>"GPU POWER CAP", MetricKind.GpuThermalLimitActive=>"GPU THERMAL LIMIT", MetricKind.GpuLimitReason=>"GPU LIMIT REASON",
                 MetricKind.CpuEffectiveClock => "CPU EFFECTIVE CLOCK", MetricKind.GpuClock => "GPU CLOCK", MetricKind.GpuStatus => "GPU STATUS",
@@ -698,6 +753,9 @@ namespace Ekrano_valdymas
                 if (!value.HasValue) return "N/A";
                 return kind switch
                 {
+                    >=MetricKind.FrameApp and <=MetricKind.FrameLow01 => $"{value:0} FPS",
+                    MetricKind.FrameTime or MetricKind.FrameCpuBusy or MetricKind.FrameGpuBusy => $"{value:0.00} ms",
+                    MetricKind.FrameGeneration => $"{value:0.##}×",
                     MetricKind.GpuClock or MetricKind.CpuEffectiveClock => $"{value:0} MHz",
                     MetricKind.CpuLoad or MetricKind.CpuCoreLoad or MetricKind.GpuLoad or MetricKind.MemoryLoad or MetricKind.CodexFiveHour or MetricKind.CodexWeekly => $"{value:0}%",
                     MetricKind.CpuTemperature or MetricKind.GpuTemperature or MetricKind.GpuHotspot => $"{value:0}\u00B0C",
@@ -775,7 +833,7 @@ namespace Ekrano_valdymas
 
         internal sealed record NvidiaSnapshot(
             double? Load, double? Temperature, double? VramUsedGb, double? Power, double? Fan,
-            double? RequestedLimit=null,double? EnforcedLimit=null,double? DefaultLimit=null,double? MaxLimit=null,ulong? Reasons=null,ulong? SupportedReasons=null,double? Clock=null,string? State=null,DateTime SampledAt=default,string? Id=null,string? Name=null)
+            double? RequestedLimit=null,double? EnforcedLimit=null,double? DefaultLimit=null,double? MaxLimit=null,ulong? Reasons=null,ulong? SupportedReasons=null,double? Clock=null,string? State=null,DateTime SampledAt=default,string? Id=null,string? Name=null,double? VramTotalGb=null)
         {
             internal double? Flag(ulong mask)=>Reasons is {} r&&SupportedReasons is {} s&&(s&mask)!=0?((r&mask)!=0?1:0):null;
         }
@@ -805,7 +863,7 @@ namespace Ekrano_valdymas
                     Process? process = startingProcess = Process.Start(new ProcessStartInfo
                     {
                         FileName = NvidiaExecutable(),
-                        Arguments = "--query-gpu=utilization.gpu,temperature.gpu,memory.used,power.draw,fan.speed,power.limit,enforced.power.limit,power.default_limit,power.max_limit,clocks_throttle_reasons.active,clocks_throttle_reasons.supported,clocks.gr,pstate,uuid,name --format=csv,noheader,nounits -lms 500",
+                        Arguments = "--query-gpu=utilization.gpu,temperature.gpu,memory.used,power.draw,fan.speed,power.limit,enforced.power.limit,power.default_limit,power.max_limit,clocks_throttle_reasons.active,clocks_throttle_reasons.supported,clocks.gr,pstate,uuid,name,memory.total --format=csv,noheader,nounits -lms 500",
                         UseShellExecute = false, RedirectStandardOutput = true,
                         RedirectStandardError = true, CreateNoWindow = true,
                         // Never inherit the installation directory: an orphaned
@@ -874,7 +932,7 @@ namespace Ekrano_valdymas
                         double? load = Parse(parts, 0), temp = Parse(parts, 1), memory = Parse(parts, 2);
                         lock (sync) { latest = new(load, temp,
                             memory.HasValue ? memory / 1024d : null,
-                            Parse(parts, 3), Parse(parts, 4),Parse(parts,5),Parse(parts,6),Parse(parts,7),Parse(parts,8),Hex(parts,9),Hex(parts,10),Parse(parts,11),parts.ElementAtOrDefault(12),DateTime.UtcNow,parts.ElementAtOrDefault(13),parts.ElementAtOrDefault(14));
+                            Parse(parts, 3), Parse(parts, 4),Parse(parts,5),Parse(parts,6),Parse(parts,7),Parse(parts,8),Hex(parts,9),Hex(parts,10),Parse(parts,11),parts.ElementAtOrDefault(12),DateTime.UtcNow,parts.ElementAtOrDefault(13),parts.ElementAtOrDefault(14),Parse(parts,15)/1024d);
                             if(latest.Id is {} id)devices[id]=latest; }
                     }
                 }

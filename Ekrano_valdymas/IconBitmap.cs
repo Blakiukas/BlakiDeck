@@ -77,9 +77,11 @@ public sealed class AdaptiveIconImage:Image
     public bool SkinIcon {get=>(bool)GetValue(SkinIconProperty);set=>SetValue(SkinIconProperty,value);}
     public static readonly DependencyProperty ShortcutTargetProperty=DependencyProperty.Register(nameof(ShortcutTarget),typeof(string),typeof(AdaptiveIconImage),new PropertyMetadata(null,(d,_)=>((AdaptiveIconImage)d).AppearanceChanged()));
     public string? ShortcutTarget {get=>(string?)GetValue(ShortcutTargetProperty);set=>SetValue(ShortcutTargetProperty,value);}
+    internal int? OwnerTab {get;init;}
+    internal Func<string?>? OwnerStyle {get;init;}
     private bool FollowsHostStyle => SkinIcon && !ShortcutIconEffect.IndependentDefault(ShortcutTarget);
-    private string EffectiveStyle => ShortcutIconEffect.Get(ShortcutTarget) is string value && value!="inherit" ? value : FollowsHostStyle?IconAppearance.Style:"original";
-    private bool UsesSkin => FollowsHostStyle || ShortcutIconEffect.Get(ShortcutTarget)!="inherit";
+    private string EffectiveStyle => ShortcutIconEffect.Get(ShortcutTarget,OwnerTab) is string value && value!="inherit" ? value : FollowsHostStyle?(OwnerStyle?.Invoke()??IconAppearance.Style):"original";
+    private bool UsesSkin => FollowsHostStyle || ShortcutIconEffect.Get(ShortcutTarget,OwnerTab)!="inherit";
     private bool? skinLightOverride;
     internal bool? SkinLightOverride {get=>skinLightOverride;set{if(skinLightOverride==value)return;skinLightOverride=value;AppearanceChanged();}}
     private ImageSource? originalSource;

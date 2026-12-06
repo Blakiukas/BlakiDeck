@@ -101,14 +101,27 @@ internal static class AirthingsMiniEditor
         AppearanceEditorUi.Help(colors,"Automatic colors follow air quality. Manual choices are retained; missing and old samples stay gray.");
         var restore=MacroUi.Button("Default",(_,_)=>{
             var baseline=new AirthingsMiniOptions(Account:state.Account,Serial:state.Serial,Cells:state.Cells,Reading1:state.Reading1,Reading2:state.Reading2,Reading3:state.Reading3,Reading4:state.Reading4,SensorSlots:state.SensorSlots);
+            if(tabs.SelectedIndex==1)
+            {
+                state=state with{AutomaticColors=baseline.AutomaticColors,LabelColor=null,RoomColor=null,ValueColor=null,StatusColor=null};
+                automatic.IsChecked=state.AutomaticColors;
+                labelPalette.Children.Clear();roomPalette.Children.Clear();valuePalette.Children.Clear();
+                Palette(labelPalette,"Reading title",null,v=>state=state with{LabelColor=v});Palette(roomPalette,"Room name",null,v=>state=state with{RoomColor=v});Palette(valuePalette,"Reading value",null,v=>state=state with{ValueColor=v});
+                Preview();return;
+            }
+            if(tabs.SelectedIndex==0)
+            {
+                state=state with{HideRoom=false,IconRows=true};
+                hideRoom.IsChecked=hideRoomText.IsChecked=false;iconRows.IsChecked=true;Preview();return;
+            }
             reflectingDefaultSize=true;
             try{titleSize.Value=baseline.LabelSize;valueSize.Value=baseline.Span==2?25:23;roomSize.Value=baseline.RoomSize;iconSize.Value=baseline.IconSize;iconValue.Value=baseline.IconValueSize;}
             finally{reflectingDefaultSize=false;}
-            state=baseline;hideRoom.IsChecked=hideRoomText.IsChecked=false;iconRows.IsChecked=true;automatic.IsChecked=true;
-            labelPalette.Children.Clear();roomPalette.Children.Clear();valuePalette.Children.Clear();
-            Palette(labelPalette,"Reading title",null,v=>state=state with{LabelColor=v});Palette(roomPalette,"Room name",null,v=>state=state with{RoomColor=v});Palette(valuePalette,"Reading value",null,v=>state=state with{ValueColor=v});
+            state=state with{LabelSize=baseline.LabelSize,ValueSize=baseline.ValueSize,RoomSize=baseline.RoomSize,
+                IconSize=baseline.IconSize,IconValueSize=baseline.IconValueSize,HideRoom=false};
+            hideRoom.IsChecked=hideRoomText.IsChecked=false;
             Preview();
-        });restore.Name="AirthingsMiniDefault";restore.ToolTip="Restore appearance; keep the room, sensors and cell width.";footer.Children.Add(restore);
+        });restore.Name="AirthingsMiniDefault";restore.ToolTip="Restore the settings on this tab.";footer.Children.Add(restore);
         footer.Children.Add(MacroUi.Button("Save",(_,_)=>{try{previewTimer.Stop();save(state);committed=true;dialog.DialogResult=true;}catch(Exception ex){error.Text=ex.Message;}}));footer.Children.Add(MacroUi.Button("Cancel",(_,_)=>dialog.Close()));
         dialog.Closed+=(_,_)=>{previewTimer.Stop();if(!committed)applyLive?.Invoke(original);};
         AppearanceEditorUi.Frame(dialog);return dialog;

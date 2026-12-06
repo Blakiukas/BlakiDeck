@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -939,8 +939,8 @@ namespace Ekrano_valdymas
             private string? controlKey;
             private string? reservedFor;
             private bool showName = true;
-            public Slot(string? value, string? savedName = null) { customName = savedName; if (value?.StartsWith("control:") == true) controlKey = value[8..]; else if (value?.StartsWith("reserved:") == true) reservedFor = value[9..]; else target = LegacyAirthingsStatusTarget.IsTarget(value)?null:value; }
-            public string? Target { get => target; set { presentation=null;iconPath=null;target = LegacyAirthingsStatusTarget.IsTarget(value)?null:value; customName = null; if (value != null) controlKey = null; NotifyAll(); } }
+            public Slot(string? value, string? savedName = null) { customName = savedName; if (value?.StartsWith("control:") == true) controlKey = value[8..]; else if (value?.StartsWith("reserved:") == true) reservedFor = value[9..]; else target = (SystemMonitorWidget.IsRetiredFrameTarget(value)||LegacyAirthingsStatusTarget.IsTarget(value))?null:value; }
+            public string? Target { get => target; set { presentation=null;iconPath=null;target = (SystemMonitorWidget.IsRetiredFrameTarget(value)||LegacyAirthingsStatusTarget.IsTarget(value))?null:value; customName = null; if (value != null) controlKey = null; NotifyAll(); } }
             public string? CustomName => customName;
             public string? ControlKey => controlKey;
             public bool HasControl => controlKey != null;
@@ -1005,7 +1005,7 @@ namespace Ekrano_valdymas
             public bool ShowIcon => (previewPresentation??MacroLibrary.Current.PresentationFor(Target,Presentation))!="Text";
             public bool ShowName { get => (previewPresentation??MacroLibrary.Current.PresentationFor(Target,Presentation)) is string mode?mode!="Icon":showName; set { if (showName == value) return; showName = value; PropertyChanged?.Invoke(this, new(nameof(ShowName))); } }
             public event PropertyChangedEventHandler? PropertyChanged;
-            public void SetTarget(string? value, string? name) { if(!string.Equals(target,value,StringComparison.Ordinal)){presentation=null;iconPath=null;}target = LegacyAirthingsStatusTarget.IsTarget(value)?null:value; customName = target==null?null:name; if (value != null) controlKey = null; NotifyAll(); }
+            public void SetTarget(string? value, string? name) { if(!string.Equals(target,value,StringComparison.Ordinal)){presentation=null;iconPath=null;}target = (SystemMonitorWidget.IsRetiredFrameTarget(value)||LegacyAirthingsStatusTarget.IsTarget(value))?null:value; customName = target==null?null:name; if (value != null) controlKey = null; NotifyAll(); }
             public void Rename(string name) { customName = name.Trim(); NotifyAll(); }
             public void SetControl(string key) { clockStyle=new();presentation=null;iconPath=null;target = null; reservedFor = null; controlKey = key; NotifyAll(); }
             public void SetReserved(string key) { presentation=null;iconPath=null;target = null; controlKey = null; reservedFor = key; NotifyAll(); }

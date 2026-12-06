@@ -66,6 +66,8 @@ namespace Ekrano_valdymas
         public static readonly DependencyProperty InsetOnBrightMetalProperty = DependencyProperty.Register(
             nameof(InsetOnBrightMetal),typeof(bool),typeof(OpticallyCenteredText),new FrameworkPropertyMetadata(true,FrameworkPropertyMetadataOptions.AffectsRender));
         public bool InsetOnBrightMetal { get => (bool)GetValue(InsetOnBrightMetalProperty); set => SetValue(InsetOnBrightMetalProperty,value); }
+        internal const string MillisecondSample = "888.88 ms";
+        internal bool ReserveMilliseconds { get; set; }
         private double InkX(Rect ink) => (InkAlignment == HorizontalAlignment.Left ? 0 : InkAlignment == HorizontalAlignment.Right ? ActualWidth - ink.Width : (ActualWidth - ink.Width) / 2) - ink.X;
 
         public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
@@ -81,7 +83,7 @@ namespace Ekrano_valdymas
         private readonly record struct FontInputs(FontFamily Family, FontStyle Style, FontWeight Weight,
             DpiScale Dpi, FlowDirection Flow, TextFormattingMode FormattingMode, string CultureName);
         private readonly record struct LayoutInputs(long Revision, double Width, double Height, double Size,
-            double Advance, bool Fit, bool Ellipsis, bool Caps, bool Symbols, bool Compact, bool GlyphGeometry,
+            double Advance, bool Fit, bool Ellipsis, bool Caps, bool Symbols, bool ReserveMs, bool Compact, bool GlyphGeometry,
             HorizontalAlignment Horizontal, VerticalAlignment Vertical);
         private sealed class GlyphLine(FormattedText formatted, Geometry glyph, Brush foreground)
         {
@@ -261,7 +263,7 @@ namespace Ekrano_valdymas
         internal object TextLayoutCacheForAudit() => new { geometryBuilds, shapeVariants = shapeVariants.Count,
             capVariants = capVariants.Count, hasAlternate = alternateShapes != null, hasLayout = renderLayout != null, currentText = shapingText };
         private LayoutInputs CurrentLayoutInputs() => new(shapingRevision, ActualWidth, ActualHeight, TextFontSize, LineAdvance,
-            FitToBox, Ellipsis, CenterCapToBaseline, CenterSymbolsOnCapReference, CompactLineBox, UseGlyphGeometry, InkAlignment, InkVerticalAlignment);
+            FitToBox, Ellipsis, CenterCapToBaseline, CenterSymbolsOnCapReference, ReserveMilliseconds, CompactLineBox, UseGlyphGeometry, InkAlignment, InkVerticalAlignment);
         internal bool TextRenderInputsChanged()
         {
             EnsureShapingInputs();
@@ -413,13 +415,14 @@ namespace Ekrano_valdymas
                 formatted = current.Shapes.Formatted; inkBounds = current.Reference;
                 advance = current.Advance; offsetY = current.Offset; return true;
             }
+            bool anchored=ReserveMilliseconds && Text.EndsWith(" ms",StringComparison.Ordinal);
             double renderedSize=TextFontSize;
             if(FitToBox&&lines.Length==1)
             {
                 var natural=GetShapes(TextFontSize).Lines[0].Glyph.Bounds;
                 if(!natural.IsEmpty&&natural.Width>0&&natural.Height>0)
                 {
-                    double fit=Math.Min(1,Math.Min(Math.Max(1,ActualWidth-8)/natural.Width,Math.Max(1,ActualHeight-8)/natural.Height));
+                    double fit=Math.Min(1,Math.Min(Math.Max(1,ActualWidth-8)/(anchored?Math.Max(natural.Width,GetValueRowMetrics(TextFontSize,MillisecondSample).Width):natural.Width),Math.Max(1,ActualHeight-8)/natural.Height));
                     renderedSize*=fit;advance*=fit;
                 }
             }
@@ -448,6 +451,10 @@ namespace Ekrano_valdymas
             var origins = new Point[shapes.Lines.Length];
             for(int index=0;index<origins.Length;index++)
                 origins[index]=new Point(shapes.Lines[index].Glyph.Bounds.IsEmpty ? 0 : InkX(shapes.Lines[index].Glyph.Bounds), index * advance + offsetY);
+            if(anchored){
+                double slot=Math.Min(ActualWidth,GetValueRowMetrics(renderedSize,MillisecondSample).Width);
+                origins[0].X=(ActualWidth+slot)/2-formatted[0].WidthIncludingTrailingWhitespace;
+            }
             renderLayout = new RenderLayout(key, shapes, inkBounds, advance, offsetY, origins);
             return true;
         }

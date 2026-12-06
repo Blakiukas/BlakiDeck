@@ -69,7 +69,7 @@ internal static class LightMetalBevel
  internal static double Sampling(FrameworkElement owner)
  {
   double scale=VisualTreeHelper.GetDpi(owner).DpiScaleX;
-  if(Window.GetWindow(owner) is Window window&&window!=owner)
+  if(Window.GetWindow(owner) is Window window&&window.IsAncestorOf(owner))
    scale*=owner.TransformToAncestor(window).TransformBounds(new Rect(0,0,1,1)).Width;
   return Math.Max(2,Math.Ceiling(scale*1.5-1e-6));
  }

@@ -36,7 +36,7 @@ public sealed class SensorTile : Grid
     private readonly ProgressBar remaining=new(){Minimum=0,Maximum=100,Height=4,Margin=new Thickness(2,3,2,3)};
     private SystemMonitorWidget? MonitorOwner {get {for(DependencyObject? node=this;node!=null;node=VisualTreeHelper.GetParent(node))if(node is SystemMonitorWidget monitor)return monitor;return null;}}
     private string Location {get { if(Slot!=null)return MonitorOwner?.CellLocation(Slot)??"monitor:-1"; for(DependencyObject? n=this;n!=null;n=VisualTreeHelper.GetParent(n)){if(n is ShortcutsWidget w&&DataContext is ShortcutsWidget.Slot slot)return w.SensorLocation(slot);if(n is QuickLaunchBar&&DataContext is QuickLaunchBar.QuickLaunchSlot top)return "top:"+top.Index;}return "detached"; }}
-    private MetricPresentation RawAppearance=>service==null||Model==null?new():NormalizeNetworkPresentation(Model.Kind,SensorCellPreferences.Get(Location,service.GetPresentation(Model.Kind)));
+    private MetricPresentation RawAppearance=>service==null||Model==null?new():NormalizeNetworkPresentation(Model.Kind,Model.PreviewAppearance??SensorCellPreferences.Get(Location,service.GetPresentation(Model.Kind)));
     private readonly AdaptiveSensorColors adaptiveColors=new();
     private MetricPresentation Appearance
     {
@@ -52,6 +52,14 @@ public sealed class SensorTile : Grid
     private bool InTopBar {get {for(DependencyObject? node=this;node!=null;node=VisualTreeHelper.GetParent(node))if(node is QuickLaunchBar)return true;return false;}}
     private MetricPresentation DefaultReference(MetricKind kind)=>InTopBar?SensorFactoryDefaults.ForMetric(kind) with{TitleSize=14,ValueSize=24,GraphIntervalSize=8}:SensorFactoryDefaults.Reference(Location,kind,service?.GetPresentation(kind)??new(GraphTitleSize:20,GraphValueSize:20));
     internal SensorCellEditor CreateEditor()=>new(Window.GetWindow(this),Model!.Kind,RawAppearance,k=>{if(external!=null)SelectExternal(k);else {Model!.SetContent("sensor:"+k);var owner=MonitorOwner??service;owner!.FitNewStatusCell(owner.Slots.IndexOf(Model),k);owner.SaveCurrentLayout();}Refresh();},ApplyCell,Model!.LargeGraph,defaults:DefaultReference(Model!.Kind),baseSettings:DefaultReference,topBar:InTopBar){EditLayout=MonitorOwner is {} monitor?()=>monitor.CreateLayoutEditor().ShowDialog():null};
+    private string frameLanguage = UiLanguage.Code;
+    private void RefreshLanguage(object? sender, EventArgs e) => Refresh();
+    private FrameGenerationView? frameGeneration;
+    private FrameAnalysisView? frameAnalysis;
+    private FrameDetailsView? frameDetails;
+    internal bool NeedsComponentReadings=>Model is {IsActive:true,IsShortcut:false,Kind:MetricKind.FrameDetails or MetricKind.SystemReadings} && Presented();
+    internal bool NeedsProcessorGraphTemperature=>Slot is {IsActive:true,IsShortcut:false,Kind:MetricKind.CpuLoad or MetricKind.GpuLoad} slot &&
+        (slot.LargeGraph || RawAppearance.Mode=="Graph") && Presented();
     private readonly ContentControl embeddedContent=new(){IsHitTestVisible=false};
     private string? embeddedTarget;
     private readonly HistoryPlot plot=new();
@@ -88,13 +96,13 @@ public sealed class SensorTile : Grid
         Children.Add(details);SetRow(details,3);details.Visibility=Visibility.Collapsed;details.FitToBox=true;
         info.VerticalAlignment=VerticalAlignment.Bottom;info.Margin=new Thickness(2,0,2,5);remaining.Margin=new Thickness(2,3,2,5);reset.Height=18;info.Children.Add(remaining);info.Children.Add(reset);Children.Add(info);SetRow(info,2);SetRowSpan(info,1);info.Visibility=Visibility.Collapsed;
         Children.Add(gpuStatus);SetRowSpan(gpuStatus,4);Children.Add(embeddedContent);SetRowSpan(embeddedContent,4);embeddedContent.Visibility=Visibility.Collapsed;
-        Loaded+=(_,_)=>{ObserveSlot();SensorCellPreferences.Changed+=Refresh;Connect();};Unloaded+=(_,_)=>{ClearSlotSubscription();SensorCellPreferences.Changed-=Refresh;ClearActivitySources();Disconnect();};SizeChanged+=(_,_)=>Refresh();IsVisibleChanged+=(_,_)=>{if(IsVisible)Connect();else Disconnect();};
+        Loaded+=(_,_)=>{ObserveSlot();UiLanguage.Changed+=RefreshLanguage;SensorCellPreferences.Changed+=Refresh;Connect();};Unloaded+=(_,_)=>{ClearSlotSubscription();UiLanguage.Changed-=RefreshLanguage;SensorCellPreferences.Changed-=Refresh;ClearActivitySources();Disconnect();};SizeChanged+=(_,_)=>Refresh();IsVisibleChanged+=(_,_)=>{if(IsVisible)Connect();else Disconnect();};
         PreviewMouseWheel+=(_,e)=>{if(!(Model?.LargeGraph==true||Appearance.Mode=="Graph")||plotArea.Visibility!=Visibility.Visible)return;seconds=WheelInterval(seconds,e.Delta);SaveZoom();Refresh();e.Handled=true;};
         PreviewMouseLeftButtonDown+=(_,e)=>{if(e.ClickCount==2&&(Model?.LargeGraph==true||Appearance.Mode=="Graph")){ResetZoom();e.Handled=true;}};
         MouseRightButtonUp+=(_,e)=>{e.Handled=OpenOptions();};
     }
     internal static SensorTile? FindIn(DependencyObject node){if(node is SensorTile tile)return tile;for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)if(FindIn(VisualTreeHelper.GetChild(node,i)) is {} child)return child;return null;}
-    internal bool OpenOptions(){Refresh();if(OpenEmbeddedOptions())return true;if(Model is not {} model||service==null)return false;OptionsMenu?.SetCurrentValue(ContextMenu.IsOpenProperty,false);var menu=(MonitorOwner??service).PresentationMenu(model,external==null?null:SelectExternal,ApplyCell,RawAppearance,external==null?null:()=>ChangeExternal(null,null));
+    internal bool OpenOptions(){Refresh();if(OpenEmbeddedOptions())return true;if(Model is not {} model||service==null)return false;OptionsMenu?.SetCurrentValue(ContextMenu.IsOpenProperty,false);var menu=(MonitorOwner??service).PresentationMenu(model,external==null?null:SelectExternal,ApplyCell,RawAppearance,external==null?null:()=>ChangeExternal(null,null),hasColorEditor:!model.IsShortcut);
         if(!model.IsShortcut){var edit=UiLanguage.Menu(new MenuItem{}, "UiEdit");edit.Click+=(_,_)=>CreateEditor().ShowDialog();menu.Items.Insert(1,edit);}
         if(!model.IsShortcut&&MonitorOwner is {} layoutOwner){var layout=UiLanguage.Menu(new MenuItem{Name="OpenMonitorLayout"}, "UiLayout");layout.Click+=(_,_)=>{menu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>layoutOwner.CreateLayoutEditor().ShowDialog()));};menu.Items.Insert(2,layout);}
         OptionsMenu=menu;menu.PlacementTarget=this;menu.IsOpen=true;return true;}
@@ -157,7 +165,7 @@ public sealed class SensorTile : Grid
         // text/graph layout or reads every other history series.
         if(external!=null||MonitorOwner!=service)model.Update(service.Latest.GetValueOrDefault(MetricKind.CpuCoreLoad),service.TotalRam,MonitorOwner?.ColorIntensity??45,service.LatestCoreLoads);
         value.Text=model.DisplayValue;value.TextBrush=BrushFor(Appearance.Color,model.ValueBrush);
-        if(cores.IsVisible)cores.Set(model.CoreBars.Select(b=>b.Height).ToArray(),value.TextBrush);
+        if(cores.IsVisible)cores.Set(model.CorePercentages,value.TextBrush);
     }
     protected override Size ArrangeOverride(Size size)
     {
@@ -176,6 +184,7 @@ public sealed class SensorTile : Grid
         }
         return result;
     }
+    internal bool NeedsFrames=>Model is {IsActive:true,IsShortcut:false} m&&m.Kind is not (MetricKind.GameCpuCores or MetricKind.SystemReadings)&&IsFrameMetric(m.Kind)&&Presented();
     internal bool NeedsCoreUpdates=>Model is {IsActive:true,IsShortcut:false,Kind:MetricKind.CpuCoreLoad}&&Presented();
     private void ClearActivitySources()
     {
@@ -227,9 +236,21 @@ public sealed class SensorTile : Grid
     private void Refresh()
     {
         if(!Presented()||Model is not {} model||service==null)return;
+        if(model.Kind is not (MetricKind.CpuLoad or MetricKind.GpuLoad) || model.IsShortcut || !model.IsActive)heading.SetProcessorReadings(false,null);
         if(showingAccessProblem){ToolTip=tooltipBeforeAccessProblem;showingAccessProblem=false;}
         string? target=model.Shortcut?.Target;
         bool isEmbedded=UsageMini.IsTarget(target)||target==MacroLibraryCard.ClockTarget;
+        if(frameLanguage != UiLanguage.Code)
+        {
+            if(frameDetails!=null) Children.Remove(frameDetails);
+            if(frameAnalysis!=null) Children.Remove(frameAnalysis);
+            if(frameGeneration!=null) Children.Remove(frameGeneration);
+            frameDetails=null; frameAnalysis=null; frameGeneration=null;
+            frameLanguage=UiLanguage.Code;
+        }
+        if(frameDetails!=null)frameDetails.Visibility=Visibility.Collapsed;
+        if(frameAnalysis!=null && (isEmbedded || !model.IsActive || model.IsShortcut || model.Kind!=MetricKind.FrameAnalysis))frameAnalysis.Visibility=Visibility.Collapsed;
+        if(frameGeneration!=null)frameGeneration.Visibility=Visibility.Collapsed;
         if(isEmbedded)
         {
             if(embeddedTarget!=target+model.Shortcut?.Presentation){TooltipPolicy.InvalidateOwner(this);ToolTip=UsageMini.IsTarget(target)?UsageMini.Description(target):"Clock";embeddedTarget=target+model.Shortcut?.Presentation;embeddedContent.Content=UsageMini.IsTarget(target)?new UsageMini{Target=target}:new MonitorClockContent(model.Shortcut?.Presentation);}
@@ -256,6 +277,29 @@ public sealed class SensorTile : Grid
         }
         if(model.IsShortcut||!model.IsActive){PlaceValue(false);heading.Graph=false;SetColumnSpan(label,4);label.Visibility=Visibility.Visible;label.InkVerticalAlignment=VerticalAlignment.Center;value.FitToBox=true;}
         gpuStatus.Visibility=Visibility.Collapsed;heading.Visibility=Visibility.Visible;
+        if(model.IsActive&&!model.IsShortcut&&model.Kind is (MetricKind.FrameDetails or MetricKind.GameFrames or MetricKind.SystemReadings)){
+            if(frameDetails?.Kind!=model.Kind){if(frameDetails!=null)Children.Remove(frameDetails);frameDetails=new(model.Kind);Children.Add(frameDetails);SetRowSpan(frameDetails,4);}
+            foreach(UIElement child in Children)child.Visibility=ReferenceEquals(child,frameDetails)?Visibility.Visible:Visibility.Collapsed;
+            var disk=model.Kind==MetricKind.GameFrames?null:service.Storage.OrderByDescending(d=>(service.DiskValue(d.Id)??0)+(service.DiskValue(d.Id,MetricKind.DiskWrite)??0)).ThenBy(d=>d.Id).FirstOrDefault();
+            frameDetails.Update(service.Latest,service.TotalRam,appearance,service.TotalVram,disk,
+                disk==null?null:service.DiskValue(disk.Id),disk==null?null:service.DiskValue(disk.Id,MetricKind.DiskWrite));
+            ToolTip=model.Kind==MetricKind.SystemReadings?null:service.FrameReadProblem;
+            return;
+        }
+        if(model.IsActive&&!model.IsShortcut&&model.Kind==MetricKind.FrameAnalysis){
+            if(frameAnalysis==null){frameAnalysis=new();Children.Add(frameAnalysis);SetRowSpan(frameAnalysis,4);}
+            foreach(UIElement child in Children)child.Visibility=ReferenceEquals(child,frameAnalysis)?Visibility.Visible:Visibility.Collapsed;
+            frameAnalysis.Update(service.Latest,appearance);
+            ToolTip=model.Kind==MetricKind.SystemReadings?null:service.FrameReadProblem;
+            return;
+        }
+        if(model.IsActive&&!model.IsShortcut&&model.Kind==MetricKind.FrameGeneration){
+            if(frameGeneration==null){frameGeneration=new();Children.Add(frameGeneration);SetRowSpan(frameGeneration,4);}
+            foreach(UIElement child in Children)child.Visibility=ReferenceEquals(child,frameGeneration)?Visibility.Visible:Visibility.Collapsed;
+            frameGeneration.Update(service.Latest,appearance);
+            ToolTip=model.Kind==MetricKind.SystemReadings?null:service.FrameReadProblem;
+            return;
+        }
         if(model.IsActive&&!model.IsShortcut&&IsStatus(model.Kind)){
             heading.Visibility=value.Visibility=plotArea.Visibility=duration.Visibility=shortcutIcon.Visibility=details.Visibility=info.Visibility=Visibility.Collapsed;
             gpuStatus.Visibility=Visibility.Visible;gpuStatus.RefreshStatus(service,appearance,model.Kind);ToolTip=model.Kind==MetricKind.GpuStatus?service.GpuDetails:model.Kind==MetricKind.DiskStatus?service.SelectedDisk(appearance.DiskId)?.Description:null;return;
@@ -282,7 +326,10 @@ public sealed class SensorTile : Grid
         if(external!=null||MonitorOwner!=service){if(layoutChanged)model.SetPresentation(appearance);model.Update(service.Latest.GetValueOrDefault(model.Kind),service.TotalRam,MonitorOwner?.ColorIntensity??45,service.LatestCoreLoads);}
         bool network=NormalizeMetric(model.Kind)==MetricKind.Network;
         bool graph=SupportsGraph(model.Kind)&&(model.LargeGraph||appearance.Mode=="Graph"),dualNumeric=network&&!graph&&appearance.NetworkDown==true&&appearance.NetworkUp==true;
-        hardwareModel.Visibility=graph&&appearance.ShowHardwareInfo&&model.Kind is (MetricKind.CpuLoad or MetricKind.GpuLoad)?Visibility.Visible:Visibility.Collapsed;
+        bool processorGraph=graph && !list && !topBar && Slot!=null && model.Kind is (MetricKind.CpuLoad or MetricKind.GpuLoad);
+        heading.SetProcessorReadings(processorGraph,service.Latest.GetValueOrDefault(model.Kind==MetricKind.GpuLoad?MetricKind.GpuTemperature:MetricKind.CpuTemperature));
+        if(processorGraph)label.Text=model.Kind==MetricKind.GpuLoad?"GPU":"CPU";
+        hardwareModel.Visibility=graph&&(processorGraph?!appearance.HideCpuGraphModel:appearance.ShowHardwareInfo)&&model.Kind is (MetricKind.CpuLoad or MetricKind.GpuLoad)?Visibility.Visible:Visibility.Collapsed;
         if(hardwareModel.Visibility==Visibility.Visible){hardwareModel.Text=HardwareModelName.Short(model.Kind==MetricKind.GpuLoad);hardwareModel.ToolTip=HardwareModelName.Full(model.Kind==MetricKind.GpuLoad);hardwareModel.TextBrush=titleBrush;}
         bool splitNetwork=network&&appearance.NetworkDown==true&&appearance.NetworkUp==true&&(list||!graph||model.LargeGraph);
         bool codexMetric=model.Kind is MetricKind.CodexFiveHour or MetricKind.CodexWeekly;
@@ -293,6 +340,8 @@ public sealed class SensorTile : Grid
             nextValue=(memory*multiplier).ToString(format)+(model.Kind==MetricKind.MemoryUsed?"/"+(service.TotalRam*multiplier).ToString(format):"")+" "+(appearance.MemoryUnit=="GB"?"GB":"MB");
         }
         value.TextBrush=model.DisplayValue is "N/A" or "--"?titleBrush:model.ValueBrush;
+        if(IsFrameMetric(model.Kind))ToolTip=service.FrameReadProblem;
+        if(model.Kind==MetricKind.FrameTime&&service.FrameReadProblem==null)ToolTip=UiLanguage.Caption("Longest frame in the last second.");
         if(network){nextValue=NetworkDisplay(service.Latest,splitNetwork?appearance with{NetworkUp=false}:appearance,false);value.TextBrush=BrushFor(NetworkDataColor(appearance,appearance.NetworkUp==true&&appearance.NetworkDown!=true),value.TextBrush);}
         if(codexMetric){var usage=service.UsageSnapshot;var windows=usage?.Windows??[];nextValue=windows.Length==0?"N/A":string.Join(graph||list?" · ":"\n",windows.Select(w=>$"{w.Label} {(w.Remaining.HasValue?$"{w.Remaining:0}%":"N/A")}"));if((graph||list)&&usage!=null&&DateTime.Now-usage.RetrievedAt>=TimeSpan.FromMinutes(2))nextValue+=" · STALE";}
 
@@ -308,13 +357,14 @@ public sealed class SensorTile : Grid
         { tooltipBeforeAccessProblem=ToolTip;ToolTip=accessProblem;showingAccessProblem=true; }
         value.Text=list&&!splitNetwork?$"{GetMetricLabel(model.Kind)}  {nextValue}":nextValue;
         if(layoutChanged){if(topBar)label.TextFontSize=10;duration.Height=double.NaN;duration.VerticalAlignment=VerticalAlignment.Stretch;duration.InkVerticalAlignment=VerticalAlignment.Top;duration.TextFontSize=GraphIntervalFontSize(appearance,topBar);duration.MinWidth=0;plotArea.ColumnDefinitions[0].Width=new GridLength(topBar?26:40);foreach(var guide in guides)guide.TextFontSize=topBar?10:12;}
+        value.ReserveMilliseconds=!graph && !list && model.Kind==MetricKind.FrameTime && appearance.AutoFit;
         if(list){if(layoutChanged){PlaceValue(false);RowDefinitions[0].Height=new GridLength(1,GridUnitType.Star);for(int i=1;i<4;i++)RowDefinitions[i].Height=new GridLength(0);label.Visibility=Visibility.Collapsed;SetRow(value,0);SetRowSpan(value,1);value.TextFontSize=20;plotArea.Visibility=duration.Visibility=Visibility.Collapsed;}if(splitNetwork)LayoutNetworkNumeric(appearance,true,layoutChanged,20);return;}
         if(layoutChanged)
         {
         RowDefinitions[0].Height=new GridLength(topBar?14:20);RowDefinitions[1].Height=new GridLength(topBar?20:26);RowDefinitions[2].Height=new GridLength(1,GridUnitType.Star);RowDefinitions[3].Height=new GridLength(0);SetRow(value,1);
         SetColumnSpan(label,graph?1:4);heading.Graph=graph;
         label.Visibility=appearance.HideTitle?Visibility.Collapsed:Visibility.Visible;
-        label.TextFontSize=appearance.TitleSize;label.FitToBox=appearance.AutoFit;
+        label.TextFontSize=appearance.TitleSize;label.FitToBox=appearance.AutoFit || model.Kind==MetricKind.FrameTime;
         label.TextBrush=BrushFor(appearance.TitleColor,titleBrush);
         }
         value.TextBrush=BrushFor(appearance.Color,value.TextBrush);
@@ -349,13 +399,13 @@ public sealed class SensorTile : Grid
                 foreach(var guide in guides)guide.Visibility=Visibility.Collapsed;
                 plot.Visibility=Visibility.Collapsed;cores.Visibility=Visibility.Visible;
             }
-            cores.Set(model.CoreBars.Select(b=>b.Height).ToArray(),value.TextBrush);return;
+            cores.Set(model.CorePercentages,value.TextBrush);return;
         }
         bool rawInfo=model.Kind==MetricKind.HardwareSensor;bool diskInfo=IsDisk(model.Kind),gpuInfo=model.Kind is >=MetricKind.GpuPowerLimit and <=MetricKind.GpuLimitReason;
         details.Visibility=rawInfo||diskInfo||gpuInfo?Visibility.Visible:Visibility.Collapsed;
         details.Text=rawInfo?(HardwareTelemetry.Find(appearance.HardwareSensorId)?.DisplayDevice??"Device unavailable"):diskInfo?((IsDiskRate(model.Kind)&&appearance.DiskId==null?null:service.SelectedDisk(appearance.DiskId))?.Description??(IsDiskRate(model.Kind)&&appearance.DiskId==null?"All disks":"Disk information unavailable")):gpuInfo?(model.Kind==MetricKind.GpuPowerLimit?$"Default {service.GpuInfo.DefaultLimit?.ToString("0")??"N/A"} W · Max {service.GpuInfo.MaxLimit?.ToString("0")??"N/A"} W":PowerPlanName()):"";
         details.TextBrush=titleBrush;details.ToolTip=ToolTip;details.TextFontSize=rawInfo?Math.Clamp(appearance.DetailTextSize,8,80):10;details.FitToBox=appearance.AutoFit;details.Height=rawInfo?Math.Min(details.TextFontSize*1.8,Math.Max(0,ActualHeight*.4)):diskInfo||gpuInfo?18:0;RowDefinitions[3].Height=new GridLength(details.Height);
-        if(!graph&&!codexMetric)numericSize=LayoutValueRows(appearance,model.IsCoreLoad,details.Height,dualNumeric?NetworkDisplay(service.Latest,appearance,false):null,dualNumeric);
+        if(!graph&&!codexMetric)numericSize=LayoutValueRows(appearance,model.IsCoreLoad,details.Height,dualNumeric?NetworkDisplay(service.Latest,appearance,false):value.ReserveMilliseconds?OpticallyCenteredText.MillisecondSample:null,dualNumeric);
         if(!graph&&codexMetric){
             var snapshot=service.UsageSnapshot;var windows=snapshot?.Windows??[];bool fresh=snapshot!=null&&DateTime.Now-snapshot.RetrievedAt<TimeSpan.FromMinutes(2)&&snapshot.RetrievedAt<=DateTime.Now;
             RowDefinitions[1].Height=new GridLength(1,GridUnitType.Star);RowDefinitions[2].Height=GridLength.Auto;SetRowSpan(value,1);
@@ -365,7 +415,7 @@ public sealed class SensorTile : Grid
             info.Measure(new Size(Math.Max(1,ActualWidth),double.PositiveInfinity));LayoutValueRows(appearance,false,info.DesiredSize.Height,stretchValueRow:true);return;
         }
 
-        if(!graph){SetRowSpan(value,1);if(dualNumeric)LayoutNetworkNumeric(appearance,false,layoutChanged,numericSize);if(model.IsCoreLoad){plotArea.Visibility=Visibility.Visible;foreach(var guide in guides)guide.Visibility=Visibility.Collapsed;plot.Visibility=Visibility.Collapsed;cores.Set(model.CoreBars.Select(b=>b.Height).ToArray(),value.TextBrush);cores.Visibility=Visibility.Visible;}return;}SetRowSpan(value,1);
+        if(!graph){SetRowSpan(value,1);if(dualNumeric)LayoutNetworkNumeric(appearance,false,layoutChanged,numericSize);if(model.IsCoreLoad){plotArea.Visibility=Visibility.Visible;foreach(var guide in guides)guide.Visibility=Visibility.Collapsed;plot.Visibility=Visibility.Collapsed;cores.Set(model.CorePercentages,value.TextBrush);cores.Visibility=Visibility.Visible;}return;}SetRowSpan(value,1);
         double earliest=MonitorHistory.Now-seconds;
         var networkSeries=network&&(appearance.NetworkDown==true||appearance.NetworkUp==true)
             ?new[]{(Kind:MetricKind.NetworkDownload,Enabled:appearance.NetworkDown==true),(Kind:MetricKind.NetworkUpload,Enabled:appearance.NetworkUp==true)}.Where(s=>s.Enabled).Select(s=>(Samples:service.History.Read(s.Kind,earliest),Dashed:s.Kind==MetricKind.NetworkUpload&&appearance.NetworkDown==true,Upload:s.Kind==MetricKind.NetworkUpload)).ToArray():[];
@@ -375,7 +425,7 @@ public sealed class SensorTile : Grid
         if(model.Kind is (MetricKind.VramUsed or MetricKind.MemoryUsed)&&appearance.MemoryUnit=="GB")factor/=1000;
         var scaleSamples=networkSeries.Length>0?networkSeries.SelectMany(s=>s.Samples):samples.AsEnumerable();
         double maximum=percent?100:Math.Max(1,scaleSamples.Where(s=>s.Value.HasValue&&s.Time>=MonitorHistory.Now-seconds).Select(s=>s.Value!.Value*factor).DefaultIfEmpty(1).Max()*1.1);
-        string unit=model.Kind switch {MetricKind.CpuTemperature or MetricKind.GpuTemperature or MetricKind.GpuHotspot=>"°C",MetricKind.CpuPower or MetricKind.GpuPower or MetricKind.GpuPowerLimit=>"W",MetricKind.CpuVoltage or MetricKind.GpuVoltage=>"V",MetricKind.CpuFan or MetricKind.GpuFan=>"RPM",MetricKind.MemoryUsed or MetricKind.VramUsed=>"MB",MetricKind.Network or MetricKind.NetworkDownload or MetricKind.NetworkUpload or MetricKind.DiskRead or MetricKind.DiskWrite=>"MB/s",_=>"%"};
+        string unit=IsFrameMetric(model.Kind)?GameFrameReader.Unit(model.Kind):model.Kind switch {MetricKind.CpuTemperature or MetricKind.GpuTemperature or MetricKind.GpuHotspot=>"°C",MetricKind.CpuPower or MetricKind.GpuPower or MetricKind.GpuPowerLimit=>"W",MetricKind.CpuVoltage or MetricKind.GpuVoltage=>"V",MetricKind.CpuFan or MetricKind.GpuFan=>"RPM",MetricKind.MemoryUsed or MetricKind.VramUsed=>"MB",MetricKind.Network or MetricKind.NetworkDownload or MetricKind.NetworkUpload or MetricKind.DiskRead or MetricKind.DiskWrite=>"MB/s",_=>"%"};
         if(model.Kind is (MetricKind.VramUsed or MetricKind.MemoryUsed)&&appearance.MemoryUnit=="GB")unit="GB";
         for(int i=0;i<5;i++){guides[i].Visibility=(topBar||plotArea.ActualWidth<300||plotArea.ActualHeight<70)&&i is 1 or 3?Visibility.Collapsed:Visibility.Visible;guides[i].Text=$"{maximum*(4-i)/4:0.#}{(percent?"%":"")}";}
         duration.Text=percent?$"{seconds/60:0.#} min":$"{seconds/60:0.#} min · {unit}";
@@ -611,62 +661,3 @@ internal sealed class HistoryPlot : FrameworkElement
         }
     }
 }
-
-internal sealed class CoreLoadPlot : FrameworkElement
-{
-    private double[] heights = [], from = [], target = [];
-    private Brush brush = Brushes.LimeGreen;
-    private long started, nextFrame;
-    private bool animating;
-    private const double TransitionSeconds = .16;
-
-    internal CoreLoadPlot()
-    {
-        Unloaded += (_, _) => Finish();
-        IsVisibleChanged += (_, _) => { if (!IsVisible) Finish(); };
-    }
-
-    private void Finish()
-    {
-        if (animating) CompositionTarget.Rendering -= RenderFrame;
-        animating = false;
-        heights = target;
-        InvalidateVisual();
-    }
-
-    private void RenderFrame(object? sender, EventArgs args)
-    {
-        long now = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (now < nextFrame) return;
-        long period = System.Diagnostics.Stopwatch.Frequency / 60;
-        nextFrame = Math.Max(nextFrame + period, now);
-        double progress = System.Diagnostics.Stopwatch.GetElapsedTime(started, now).TotalSeconds / TransitionSeconds;
-        if (progress >= 1 || ResourcePolicy.IsGame) { Finish(); return; }
-        for (int i = 0; i < heights.Length; i++)
-            heights[i] = from[i] + (target[i] - from[i]) * progress;
-        InvalidateVisual();
-    }
-    private static readonly Pen outline=CreateOutline();
-    private static Pen CreateOutline(){var pen=new Pen(new SolidColorBrush(Color.FromArgb(90,220,220,220)),.5);pen.Freeze();return pen;}
-    internal void Set(double[] values, Brush color)
-    {
-        if (brush != color) { brush = color; InvalidateVisual(); }
-        if (target.AsSpan().SequenceEqual(values)) return;
-        target = values;
-        if (!IsVisible || !IsLoaded || ResourcePolicy.IsGame || heights.Length != target.Length)
-        {
-            Finish();
-            return;
-        }
-        from = heights;
-        heights = (double[])from.Clone();
-        started = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (animating) return;
-        nextFrame = started;
-        CompositionTarget.Rendering += RenderFrame;
-        animating = true;
-    }
-    protected override void OnRender(DrawingContext dc){base.OnRender(dc);if(heights.Length==0)return;double step=ActualWidth/heights.Length;for(int i=0;i<heights.Length;i++){double height=Math.Clamp(heights[i]/36,0,1)*ActualHeight;dc.DrawRectangle(null,outline,new Rect(i*step+1,.25,Math.Max(0,step-2),Math.Max(0,ActualHeight-.5)));dc.DrawRectangle(brush,null,new Rect(i*step+1,ActualHeight-height,Math.Max(0,step-2),height));}}
-}
-
-

@@ -30,17 +30,20 @@ internal sealed class GraphHeaderLayout
     private static (double Width,double Reference,double Extent,double TopOverflow,double BottomOverflow) Metrics(OpticallyCenteredText text,double size)
     {
         var metrics=text.GetNaturalMetrics(size);
+        if(Equals(text.Tag,"CpuGraphTemperature"))
+            metrics.Width=Math.Max(metrics.Width,text.GetValueRowMetrics(size,"100°C").Width);
         if(text.Text.EndsWith('%')&&double.TryParse(text.Text.TrimEnd('%'),NumberStyles.Number,CultureInfo.CurrentCulture,out var percent)&&percent>=0&&percent<=100)
             metrics.Width=Math.Max(metrics.Width,text.GetValueRowMetrics(size,"100%").Width);
         return metrics;
     }
 
-    internal Size Measure(Size available,IReadOnlyList<OpticallyCenteredText> main,IReadOnlyList<double> sizes,OpticallyCenteredText duration,double durationSize,bool autoFit,OpticallyCenteredText? hardware=null,double hardwareInset=4)
+    internal Size Measure(Size available,IReadOnlyList<OpticallyCenteredText> main,IReadOnlyList<double> sizes,OpticallyCenteredText duration,double durationSize,bool autoFit,OpticallyCenteredText? hardware=null,double hardwareInset=4,double? cpuPlotInset=null)
     {
         leftAnchored=main.Count>1&&main[0].Visibility!=Visibility.Visible&&main.Skip(1).Any(t=>t.Text.StartsWith("DL ")||t.Text.StartsWith("UP "));
         (double Width,double Reference,double Extent,double TopOverflow,double BottomOverflow) MainMetrics(OpticallyCenteredText text,double size)
         {
             var result=Metrics(text,size);
+            if(cpuPlotInset.HasValue && text==main[2])result.Width=Math.Max(result.Width,text.GetValueRowMetrics(size,"100%").Width);
             if(leftAnchored&&(text.Text.StartsWith("DL ")||text.Text.StartsWith("UP ")))result.Width=Math.Max(result.Width,text.GetValueRowMetrics(size,text.Text[..3]+"8888 MB/s").Width);
             return result;
         }
@@ -61,8 +64,13 @@ internal sealed class GraphHeaderLayout
 
         duration.FitToBox=false;duration.MinWidth=0;duration.InkAlignment=HorizontalAlignment.Right;duration.UseLayoutRounding=false;
         duration.CenterCapToBaseline=true;
+        var inset=cpuPlotInset.HasValue?Math.Min(width,cpuPlotInset.Value):leftAnchored?Math.Min(16,width*.04):0;
+        var usableWidth=Math.Max(0,width-inset);
+        double IntervalWidth(double size,double actual)=>cpuPlotInset.HasValue?Math.Max(actual,duration.GetValueRowMetrics(size,$"{MonitorHistory.MaximumSeconds/60d-0.1:0.0} min").Width):actual;
         var naturalInterval=Metrics(duration,durationSize);
+        naturalInterval.Width=IntervalWidth(durationSize,naturalInterval.Width);
         var defaultInterval=Metrics(duration,DefaultIntervalSize(duration));
+        defaultInterval.Width=IntervalWidth(DefaultIntervalSize(duration),defaultInterval.Width);
         double defaultAboveFit=Math.Max(0,bottom-1)/Math.Max(.001,defaultInterval.Reference+defaultInterval.TopOverflow);
         double defaultBelowFit=defaultInterval.BottomOverflow>0?Math.Max(0,height-bottom-1)/defaultInterval.BottomOverflow:1;
         double defaultFit=Math.Max(.001,Math.Min(1,Math.Min(Math.Max(0,width-2)/Math.Max(1,defaultInterval.Width),Math.Min(defaultAboveFit,defaultBelowFit))));
@@ -72,8 +80,8 @@ internal sealed class GraphHeaderLayout
         // 10 elsewhere). If the main text already fits its requested sizes,
         // its unused space remains available for upward interval growth.
         double naturalMainWidth=natural.Sum(m=>m.Width)*verticalFit+padding*active.Length+gap*Math.Max(0,active.Length-1);
-        double protectedMainWidth=active.Length==0?0:Math.Min(naturalMainWidth,Math.Max(0,width-defaultWidth-gap));
-        double intervalBudget=Math.Max(0,width-protectedMainWidth-(active.Length>0?gap:0));
+        double protectedMainWidth=active.Length==0?0:Math.Min(naturalMainWidth,Math.Max(0,(cpuPlotInset.HasValue?usableWidth:width)-defaultWidth-gap));
+        double intervalBudget=Math.Max(0,(cpuPlotInset.HasValue?usableWidth:width)-protectedMainWidth-(active.Length>0?gap:0));
         // Actual digit/capital overshoot and descenders need drawing space,
         // but never become the alignment reference. The interval alone fits
         // the width and the space above/below the locked main baseline.
@@ -82,10 +90,10 @@ internal sealed class GraphHeaderLayout
         double intervalFit=Math.Max(.001,Math.Min(1,Math.Min(Math.Max(0,intervalBudget-2)/Math.Max(1,naturalInterval.Width),Math.Min(aboveFit,belowFit))));
         duration.TextFontSize=Math.Max(.1,durationSize*intervalFit);
         var intervalMetrics=Metrics(duration,duration.TextFontSize);
-        double intervalWidth=Math.Min(intervalBudget,intervalMetrics.Width+2);
+        double intervalWidth=Math.Min(intervalBudget,IntervalWidth(duration.TextFontSize,intervalMetrics.Width)+2);
         boxes[duration]=new Rect(Math.Max(0,width-intervalWidth),0,intervalWidth,Math.Max(0,bottom));
 
-        double inset=leftAnchored?Math.Min(16,width*.04):0;
+
         double mainWidth=Math.Max(0,width-intervalWidth-(active.Length>0?gap:0)-inset);
         if(active.Length>0)
         {
@@ -95,12 +103,15 @@ internal sealed class GraphHeaderLayout
             double naturalBoxes=metrics.Sum(m=>m.Width+padding),textBudget=Math.Max(0,mainWidth-gap*(active.Length-1));
             double boxFit=Math.Min(1,textBudget/Math.Max(.001,naturalBoxes));
             double group=naturalBoxes*boxFit+gap*(active.Length-1),left=leftAnchored?inset:Math.Max(0,(mainWidth-group)/2);
+            double extra=cpuPlotInset.HasValue?Math.Max(0,mainWidth-group):0;
+            if(cpuPlotInset.HasValue)left=inset;
             for(int n=0;n<active.Length;n++)
             {
                 // With auto-fit off, retain the requested fonts and trim each
                 // allocated text box instead of giving the first title every
                 // pixel and dropping the value altogether.
-                var text=main[active[n]];text.InkAlignment=leftAnchored?HorizontalAlignment.Left:HorizontalAlignment.Center;double extent=Math.Max(0,(metrics[n].Width+padding)*boxFit);
+                var text=main[active[n]];text.InkAlignment=cpuPlotInset.HasValue?(active[n]<2?HorizontalAlignment.Left:HorizontalAlignment.Right):leftAnchored?HorizontalAlignment.Left:HorizontalAlignment.Center;double extent=Math.Max(0,(metrics[n].Width+padding)*boxFit);
+                if(cpuPlotInset.HasValue && active[n]>=2 && (n==0 || active[n-1]<2))left+=extra;
                 boxes[text]=new Rect(left,0,extent,Math.Max(0,bottom));left+=extent+gap;
             }
         }

@@ -19,7 +19,7 @@ internal static class HudVisualizerSettings
         var save=MacroUi.Button("Save",(_,_)=>{});save.Name="HudVisualizerSave";actions.Children.Add(save);
         var close=MacroUi.Button("Cancel",(_,_)=>window.Close());close.Name="HudVisualizerClose";close.IsCancel=true;actions.Children.Add(close);
         var restore=MacroUi.Button("Restore defaults",(_,_)=>{});restore.Name="HudVisualizerRestoreImported";
-        restore.ToolTip="Restore the visualizer defaults: mirrored pair, album cover and 100% overall size, including the original motion, colors and advanced settings.";
+        restore.ToolTip="Restore the settings on this tab.";
         DockPanel.SetDock(restore,Dock.Left);footer.Children.Add(restore);
         var error=new TextBlock{Name="HudVisualizerError",Foreground=Brushes.Salmon,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(18,0,18,4)};
         DockPanel.SetDock(error,Dock.Bottom);root.Children.Add(error);
@@ -170,7 +170,29 @@ internal static class HudVisualizerSettings
             if(card.Profile.MusicVisualizerStartBin>=card.Profile.MusicVisualizerEndBin)card.Profile.MusicVisualizerStartBin=card.Profile.MusicVisualizerEndBin-1;
         },imported.MusicVisualizerEndBin,true,"HudVisualizerEndFrequency",v=>"Frequency end · "+Hertz(v));
         Check(advanced,"Reverse spectrum","HudVisualizerInvert",()=>card.Profile.MusicVisualizerInvert,v=>card.Profile.MusicVisualizerInvert=v);
-        restore.Click+=(_,_)=>{card.RestoreImportedProfile();Reflect();};
+        restore.Click+=(_,_)=>
+        {
+            var p=card.Profile;
+            if(tabs.SelectedIndex==1)
+            {
+                p.AccentPosition=imported.AccentPosition;p.TextColorPosition=imported.TextColorPosition;
+                p.CustomAccentColor=imported.CustomAccentColor;p.CustomTextColor=imported.CustomTextColor;
+            }
+            else if(tabs.SelectedIndex==2)
+            {
+                p.MusicVisualizerScale=imported.MusicVisualizerScale;p.MusicVisualizerGlow=imported.MusicVisualizerGlow;
+                p.MusicVisualizerCenterReaction=imported.MusicVisualizerCenterReaction;p.MusicVisualizerInvert=imported.MusicVisualizerInvert;
+                p.MusicVisualizerStartBin=imported.MusicVisualizerStartBin;p.MusicVisualizerEndBin=imported.MusicVisualizerEndBin;
+            }
+            else
+            {
+                p.MusicVisualizerEnabled=imported.MusicVisualizerEnabled;p.MusicVisualizerAuto=imported.MusicVisualizerAuto;
+                p.Composition=imported.Composition;p.MirrorSpectrum=imported.MirrorSpectrum;
+                p.OverallVisualSize=imported.OverallVisualSize;p.CenterContent=imported.CenterContent;
+                p.MusicVisualizerHeight=imported.MusicVisualizerHeight;p.MusicVisualizerSmoothing=imported.MusicVisualizerSmoothing;
+            }
+            Changed();Reflect();
+        };
         bool Commit()
         {
             try{card.SaveProfile();original=card.Profile.Copy();error.Text="";return true;}

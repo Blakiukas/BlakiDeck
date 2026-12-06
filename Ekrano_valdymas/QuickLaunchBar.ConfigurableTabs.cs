@@ -12,6 +12,8 @@ public partial class QuickLaunchBar
     private bool _normalPoolExpanded, _suspendTopBarRebuild;
     private string _configurableTabsFile = "";
     private ConfigurableTopBarState? _loadedNormalPool;
+    internal event Action<int,int>? FirstTabsAdded;
+    private int initializedTabCount;
     private int TabCount => _visibleTabCount;
     internal int VisibleLayoutTabCount => TabCount;
     private int NormalBackingUnitCapacity => _normalPoolExpanded ? MaximumLayoutTabs - 1 : SlotCount;
@@ -23,6 +25,7 @@ public partial class QuickLaunchBar
     {
         public int Version { get; set; } = 1;
         public int TabCount { get; set; } = 4;
+        public int InitializedTabCount { get; set; }
         public int ClockSpan { get; set; } = 2;
         public bool FactoryLayout { get; set; }
         public QuickLaunchEntry?[] Entries { get; set; } = [];
@@ -33,6 +36,7 @@ public partial class QuickLaunchBar
     private void LoadConfigurableTabs(string folder)
     {
         _visibleTabCount = InstallationDefaults.IsNewInstall ? 4 : 5;
+        initializedTabCount = _visibleTabCount;
         _configurableTabsFile = Path.Combine(folder, "top-bar-tabs-v1.json");
         foreach (string path in new[] { _configurableTabsFile, _configurableTabsFile + ".previous" })
         {
@@ -59,6 +63,7 @@ public partial class QuickLaunchBar
                     throw new InvalidDataException("Normal-cell capacity must be ten units.");
                 _loadedNormalPool = state;
                 _visibleTabCount = state.TabCount;
+                initializedTabCount = Math.Clamp(state.InitializedTabCount,state.TabCount,MaximumLayoutTabs);
                 _normalPoolExpanded = true;
                 break;
             }
@@ -131,6 +136,7 @@ public partial class QuickLaunchBar
         AtomicJson.Write(_configurableTabsFile, new ConfigurableTopBarState
         {
             TabCount = TabCount,
+            InitializedTabCount = initializedTabCount,
             ClockSpan = clockAppearance.Span,
             Entries = _slots.Select(slot => slot.IsEmpty ? null :
                 new QuickLaunchEntry(slot.Target!, slot.SavedDisplayName, slot.Presentation, slot.IconPath)).ToArray(),
@@ -149,9 +155,17 @@ public partial class QuickLaunchBar
         int previous = _visibleTabCount;
         // Persist before replacing the rendered projection. A failed write leaves
         // both the active dashboard and the visible count unchanged.
-        try { _visibleTabCount = count; SaveNormalPool(); }
+        int previousMaximum = initializedTabCount;
+        try
+        {
+            if (count > initializedTabCount) FirstTabsAdded?.Invoke(initializedTabCount,count);
+            initializedTabCount = Math.Max(count,initializedTabCount);
+            _visibleTabCount = count;
+            SaveNormalPool();
+        }
         catch (Exception ex)
         {
+            initializedTabCount = previousMaximum;
             _visibleTabCount = previous;
             InteractionDiagnostics.RecordFailure("Tab count save", ex);
             message = "Could not save the tab count."; return false;

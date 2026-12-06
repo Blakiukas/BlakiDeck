@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
+
 using System.Windows.Media;
 
 namespace Ekrano_valdymas;
@@ -19,7 +19,7 @@ public partial class MainWindow
             AccentColorDialog.ColorTarget.Titles=>UsesColor(dashboardCanvas,"ModuleTitleBrush"),
             AccentColorDialog.ColorTarget.Labels=>UsesColor(dashboardCanvas,"PanelTextBrush"),
             AccentColorDialog.ColorTarget.Clock=>UsesColor(dashboardCanvas,"ClockBrush"),
-            AccentColorDialog.ColorTarget.SystemMonitor=>systemMonitorWidget?.IsVisible==true&&!wide,
+            AccentColorDialog.ColorTarget.SystemMonitor=>UsesColor(dashboardCanvas,"SystemMonitorBrush"),
             AccentColorDialog.ColorTarget.Text=>UsesColor(dashboardCanvas,"PrimaryTextBrush"),
             _=>true
         };
@@ -33,25 +33,11 @@ public partial class MainWindow
         for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)if(UsesColor(VisualTreeHelper.GetChild(node,i),key))return true;
         return false;
     }
-    private Button dashboardColorsButton=null!;
     private void InitializeContextActions()
     {
-        var header=new Grid();
-        header.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        header.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-        var title=new OpticallyCenteredText{Text="Appearance",CompactLineBox=true,InkAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Stretch};
-        foreach(var pair in new[]{(OpticallyCenteredText.TextFontFamilyProperty,"FontFamily"),(OpticallyCenteredText.TextFontSizeProperty,"FontSize"),(OpticallyCenteredText.TextFontWeightProperty,"FontWeight"),(OpticallyCenteredText.TextBrushProperty,"Foreground")})
-            title.SetBinding(pair.Item1,new Binding(pair.Item2){Source=appearanceMenuItem});
-        title.SetResourceReference(OpticallyCenteredText.TextProperty, "UiAppearance");
-        header.Children.Add(title);
-        dashboardColorsButton=new Button{Content="Colors",Padding=new Thickness(8,2,8,2),Margin=new Thickness(16,0,12,0),Style=uninstallMenuButton.Style};
-        dashboardColorsButton.SetResourceReference(ContentControl.ContentProperty, "UiColors");
-        dashboardColorsButton.Click+=ChooseAccentColorButton_Click;
-        Grid.SetColumn(dashboardColorsButton,1);header.Children.Add(dashboardColorsButton);
-        appearanceMenuItem.HeaderTemplate=null;appearanceMenuItem.Header=header;
         ContextActionVisibility(skinOptionsMenu,skinAllTabs,()=>skinAllTabs.IsChecked==true);
         skinAllTabs.Checked+=(_,_)=>RefreshSkinAction();skinAllTabs.Unchecked+=(_,_)=>RefreshSkinAction();
-        ContextActionVisibility(appearanceMenuItem,dashboardColorsButton);
+
         ContextActionVisibility(helpMenuRow,uninstallMenuButton);
         ContextActionVisibility(helpMenuRow,checkUpdatesMenuButton);
     }

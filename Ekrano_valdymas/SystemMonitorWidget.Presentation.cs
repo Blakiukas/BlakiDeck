@@ -10,13 +10,13 @@ public partial class SystemMonitorWidget
     public sealed record MetricPresentation(string Mode="Value",string? Color=null,int Minutes=2,double VisibleSeconds=0,
         double TitleSize=14,double ValueSize=24,bool AutoFit=true,bool HideTitle=false,string? TitleColor=null,string? GuideColor=null,double GuideOpacity=.255,
         bool? NetworkDown=null,bool? NetworkUp=null,string? NetworkDownColor=null,string? NetworkUpColor=null,
-        double? GraphTitleSize=null,double? GraphValueSize=null,double? GraphIntervalSize=null,string MemoryUnit="GB",double ResetTextSize=12,string? DiskId=null,string? GpuClockColor=null,string? HardwareSensorId=null,string? HardwareSensorLabel=null,string? DiskReadColor=null,string? DiskWriteColor=null,string? DiskTemperatureColor=null,string? CpuLoadColor=null,string? CpuTemperatureColor=null,string? CpuPowerColor=null,string? GpuPowerColor=null,Dictionary<string,string?>? StatusLabelColors=null,bool HideCorePercentage=false,double DetailTextSize=10,bool AdaptiveColors=false,Dictionary<string,AdaptiveColorRule>? AdaptiveRules=null,bool OneDecimal=false,bool ShowHardwareInfo=false);
+        double? GraphTitleSize=null,double? GraphValueSize=null,double? GraphIntervalSize=null,string MemoryUnit="GB",double ResetTextSize=12,string? DiskId=null,string? GpuClockColor=null,string? HardwareSensorId=null,string? HardwareSensorLabel=null,string? DiskReadColor=null,string? DiskWriteColor=null,string? DiskTemperatureColor=null,string? CpuLoadColor=null,string? CpuTemperatureColor=null,string? CpuPowerColor=null,string? GpuPowerColor=null,Dictionary<string,string?>? StatusLabelColors=null,bool HideCorePercentage=false,double DetailTextSize=10,bool AdaptiveColors=false,Dictionary<string,AdaptiveColorRule>? AdaptiveRules=null,bool OneDecimal=false,bool ShowHardwareInfo=false,double TableRowSpacing=6,string? GameNameColor=null,bool HideCpuGraphModel=false,bool FrameAdaptive=true,double FrameGapMs=1,string? FrameCpuColor=null,string? FrameGpuColor=null,string? FrameGapColor=null,string? FrameCpuGapColor=null,string? FrameGpuGapColor=null);
     internal static IReadOnlyList<int> GraphDurationMinutes {get;}=Array.AsReadOnly(new[]{2,8,15,30,60});
     internal static double GraphIntervalFontSize(MetricPresentation value,bool topBar=false)
         =>value.GraphIntervalSize is {} size&&double.IsFinite(size)?Math.Clamp(size,8,80):topBar?8:10;
     // Keep the two appended enum identities readable for saved layouts. New
     // choices expose one NETWORK source; direction belongs to the cell.
-    internal static IEnumerable<MetricKind> SelectableMetrics=>Enum.GetValues<MetricKind>().Where(k=>k is not MetricKind.NetworkDownload and not MetricKind.NetworkUpload and not MetricKind.CodexWeekly and not MetricKind.GpuPowerLimit and not MetricKind.GpuPowerLimitActive and not MetricKind.GpuThermalLimitActive and not MetricKind.GpuLimitReason);
+    internal static IEnumerable<MetricKind> SelectableMetrics=>Enum.GetValues<MetricKind>().Where(k=>k is not MetricKind.GameCpuCores and not MetricKind.FrameDetails and not MetricKind.FrameStutters and not MetricKind.FramePcLatency and not MetricKind.FrameSlowFactor and not MetricKind.FrameCpuWait and not MetricKind.FrameGpuWait and not MetricKind.NetworkDownload and not MetricKind.NetworkUpload and not MetricKind.CodexWeekly and not MetricKind.GpuPowerLimit and not MetricKind.GpuPowerLimitActive and not MetricKind.GpuThermalLimitActive and not MetricKind.GpuLimitReason);
     internal static MetricKind NormalizeMetric(MetricKind kind)=>kind is MetricKind.NetworkDownload or MetricKind.NetworkUpload?MetricKind.Network:kind==MetricKind.CodexWeekly?MetricKind.CodexFiveHour:kind;
     internal static MetricPresentation NormalizeNetworkPresentation(MetricKind kind,MetricPresentation value)
         =>value.NetworkDown==null&&value.NetworkUp==null&&kind is (MetricKind.NetworkDownload or MetricKind.NetworkUpload)
@@ -63,7 +63,7 @@ public partial class SystemMonitorWidget
         if(liveGridGesture){liveGridGesture=false;e.Handled=true;return;}
         if(slot?.IsShortcut==true){if(!slot.Shortcut!.IsEmpty){ActivateShortcut(slot.Shortcut);return;}(metricClick??=new DeferredCellClick(this)).Schedule(()=>{if(!Slots.Contains(slot))return;if(slot.Shortcut!.IsEmpty){var file=new Microsoft.Win32.OpenFileDialog{Title="Choose shortcut"};if(file.ShowDialog(Window.GetWindow(this))==true){slot.SetContent(file.FileName);SaveSlots();ReadingsChanged?.Invoke();}}else ActivateShortcut(slot.Shortcut);});}
     }
-    internal ContextMenu PresentationMenu(MonitorSlot slot,Action<MetricKind>? select=null,Action<MetricPresentation>? apply=null,MetricPresentation? appearance=null,Action? clear=null)
+    internal ContextMenu PresentationMenu(MonitorSlot slot,Action<MetricKind>? select=null,Action<MetricPresentation>? apply=null,MetricPresentation? appearance=null,Action? clear=null,bool hasColorEditor=false)
     {
         var menu=ListAppearanceUi.Create(this);
         var preference=NormalizeNetworkPresentation(slot.Kind,appearance??slot.Presentation);
@@ -136,8 +136,9 @@ public partial class SystemMonitorWidget
         if(SupportsGraph(slot.Kind))Mode("Line graph","Graph");
         if(slot.Kind is (MetricKind.CpuLoad or MetricKind.GpuLoad)&&(slot.LargeGraph||preference.Mode=="Graph"))
         {
-            var hardware=UiLanguage.Menu(new MenuItem{IsCheckable=true,IsChecked=preference.ShowHardwareInfo,ToolTip="CPU / GPU model"}, "UiModel");
-            hardware.Click+=(_,_)=>Save(preference with{ShowHardwareInfo=hardware.IsChecked});menu.Items.Add(hardware);
+            bool cpuHeader=select==null;
+            var hardware=UiLanguage.Menu(new MenuItem{IsCheckable=true,IsChecked=cpuHeader?!preference.HideCpuGraphModel:preference.ShowHardwareInfo,ToolTip="CPU / GPU model"}, "UiModel");
+            hardware.Click+=(_,_)=>Save(cpuHeader?preference with{HideCpuGraphModel=!hardware.IsChecked}:preference with{ShowHardwareInfo=hardware.IsChecked});menu.Items.Add(hardware);
         }
 
         if(slot.Kind is MetricKind.VramUsed or MetricKind.MemoryUsed||slot.Kind==MetricKind.HardwareSensor&&HardwareTelemetry.Find(preference.HardwareSensorId)?.Unit=="MB")
@@ -153,24 +154,27 @@ public partial class SystemMonitorWidget
         var duration=UiLanguage.Menu(new MenuItem{}, "UiGraphDuration");if(SupportsGraph(slot.Kind)&&(slot.LargeGraph||preference.Mode=="Graph"))menu.Items.Add(duration);
         foreach(var minutes in GraphDurationMinutes){var item=new MenuItem{Header=$"{minutes} minutes",IsCheckable=true,IsChecked=preference.Minutes==minutes};item.Click+=(_,_)=>Save(preference with{Minutes=minutes,VisibleSeconds=0});duration.Items.Add(item);}
         if(menu.Items[menu.Items.Count-1] is not Separator)menu.Items.Add(new Separator());
-        var colors=UiLanguage.Menu(new MenuItem{}, "UiColors");menu.Items.Add(colors);
-        var adaptive=new MenuItem{Name="AdaptiveColors",IsCheckable=true,IsChecked=preference.AdaptiveColors,StaysOpenOnClick=true};
-        var adaptiveHeader=new StackPanel{Orientation=Orientation.Horizontal};adaptiveHeader.Children.Add(new TextBlock{Text="Adaptive colors",VerticalAlignment=VerticalAlignment.Center});
-        var pencil=AdaptiveColorEditor.Pencil(()=>{menu.IsOpen=false;new AdaptiveColorEditor(Window.GetWindow(this)??Application.Current.MainWindow,slot.Kind,preference,Save).ShowDialog();adaptive.IsChecked=preference.AdaptiveColors;});
-        pencil.SetBinding(WidthProperty,new System.Windows.Data.Binding(nameof(MenuItem.FontSize)){Source=adaptive});pencil.SetBinding(HeightProperty,new System.Windows.Data.Binding(nameof(MenuItem.FontSize)){Source=adaptive});
-        adaptiveHeader.Children.Add(pencil);adaptive.Header=adaptiveHeader;
-        adaptive.Click+=(_,_)=>Save(preference with{AdaptiveColors=adaptive.IsChecked});menu.Items.Add(adaptive);
-        if(NormalizeMetric(slot.Kind)==MetricKind.Network)
+        if(!hasColorEditor)
         {
-            refreshNetworkColors=()=>{colors.Items.Clear();foreach(bool upload in new[]{false,true}.Where(upload=>upload?preference.NetworkUp==true:preference.NetworkDown==true))
+            var colors=UiLanguage.Menu(new MenuItem{}, "UiColors");menu.Items.Add(colors);
+            var adaptive=new MenuItem{Name="AdaptiveColors",IsCheckable=true,IsChecked=slot.Kind==MetricKind.GameFrames?preference.FrameAdaptive:preference.AdaptiveColors,StaysOpenOnClick=true};
+            var adaptiveHeader=new StackPanel{Orientation=Orientation.Horizontal};adaptiveHeader.Children.Add(new TextBlock{Text="Adaptive colors",VerticalAlignment=VerticalAlignment.Center});
+            var pencil=AdaptiveColorEditor.Pencil(()=>{menu.IsOpen=false;new AdaptiveColorEditor(Window.GetWindow(this)??Application.Current.MainWindow,slot.Kind,preference,Save).ShowDialog();adaptive.IsChecked=slot.Kind==MetricKind.GameFrames?preference.FrameAdaptive:preference.AdaptiveColors;});
+            pencil.SetBinding(WidthProperty,new System.Windows.Data.Binding(nameof(MenuItem.FontSize)){Source=adaptive});pencil.SetBinding(HeightProperty,new System.Windows.Data.Binding(nameof(MenuItem.FontSize)){Source=adaptive});
+            adaptiveHeader.Children.Add(pencil);adaptive.Header=adaptiveHeader;
+            adaptive.Click+=(_,_)=>Save(slot.Kind==MetricKind.GameFrames?preference with{FrameAdaptive=adaptive.IsChecked}:preference with{AdaptiveColors=adaptive.IsChecked});menu.Items.Add(adaptive);
+            if(NormalizeMetric(slot.Kind)==MetricKind.Network)
             {
-                var direction=new MenuItem{Header=upload?"UP":"DL"};colors.Items.Add(direction);
-                ColorSwatchRow.BindMenu(upload?preference.NetworkUpColor:preference.NetworkDownColor,color=>Save(upload?preference with{NetworkUpColor=color}:preference with{NetworkDownColor=color}),direction,Window.GetWindow(this)??Application.Current.MainWindow);
+                refreshNetworkColors=()=>{colors.Items.Clear();foreach(bool upload in new[]{false,true}.Where(upload=>upload?preference.NetworkUp==true:preference.NetworkDown==true))
+                {
+                    var direction=new MenuItem{Header=upload?"UP":"DL"};colors.Items.Add(direction);
+                    ColorSwatchRow.BindMenu(upload?preference.NetworkUpColor:preference.NetworkDownColor,color=>Save(upload?preference with{NetworkUpColor=color}:preference with{NetworkDownColor=color}),direction,Window.GetWindow(this)??Application.Current.MainWindow);
+                }
+                };refreshNetworkColors();
             }
-            };refreshNetworkColors();
+            else ColorSwatchRow.BindMenu(preference.Color,color=>Save(preference with{Color=color}),colors,Window.GetWindow(this)??Application.Current.MainWindow);
+            menu.Items.Add(new Separator());
         }
-        else ColorSwatchRow.BindMenu(preference.Color,color=>Save(preference with{Color=color}),colors,Window.GetWindow(this)??Application.Current.MainWindow);
-        menu.Items.Add(new Separator());
         var restore=UiLanguage.Menu(new MenuItem{}, "UiDefault");restore.Click+=(_,_)=>Save(ViewKey=="full"?SensorFactoryDefaults.Reference(CellLocation(slot),NormalizeMetric(slot.Kind),preference):SensorFactoryDefaults.ForView(ViewKey,NormalizeMetric(slot.Kind)) with{Mode=slot.LargeGraph?"Graph":"Value"});menu.Items.Add(restore);
         var clearCell=UiLanguage.Menu(new MenuItem{}, "UiClearCell");clearCell.Click+=(_,_)=>{if(clear!=null){clear();return;}ClearMonitorCell(slot);};menu.Items.Add(clearCell);
         if(Slots.Contains(slot)){var delete=UiLanguage.Menu(new MenuItem{}, "UiDeleteCell");delete.Click+=(_,_)=>DeleteMonitorCell(slot);menu.Items.Add(delete);}
@@ -178,6 +182,12 @@ public partial class SystemMonitorWidget
     }
     internal void OpenMetricOptions(Border border,MonitorSlot slot)
     {
+        // A hit inside the cell can land on a nested track border, while a
+        // hit in its padding lands on the outer border that hosts the tile.
+        SensorTile? tile=SensorTile.FindIn(border);
+        for(DependencyObject? node=border;tile==null && node!=null && node!=this;node=System.Windows.Media.VisualTreeHelper.GetParent(node))
+            tile=node as SensorTile;
+        if(tile?.Slot==slot && tile.OpenOptions())return;
         var menu=PresentationMenu(slot);border.ContextMenu=menu;menu.PlacementTarget=border;
         menu.Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint;menu.IsOpen=true;
     }

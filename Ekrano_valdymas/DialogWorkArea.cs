@@ -17,6 +17,14 @@ internal static class DialogWorkArea
             ?new Size(Math.Max(1,info.Work.Right-info.Work.Left-16)/dpi.DpiScaleX,Math.Max(1,info.Work.Bottom-info.Work.Top-16)/dpi.DpiScaleY)
             :SystemParameters.WorkArea.Size;
     }
+    internal static double SpaceBelow(FrameworkElement anchor)
+    {
+        if(PresentationSource.FromVisual(anchor) is not HwndSource source)return 240;
+        var info=new Monitor{Size=Marshal.SizeOf<Monitor>()};
+        if(!GetMonitorInfo(MonitorFromWindow(source.Handle,2),ref info))return 240;
+        var bottom=anchor.PointToScreen(new Point(0,anchor.ActualHeight)).Y;
+        return Math.Max(32,(info.Work.Bottom-bottom)/VisualTreeHelper.GetDpi(anchor).DpiScaleY-6);
+    }
     internal static void GrowToContent(Window window,double extra,bool allowShrink=false)
     {
         var hwnd=new WindowInteropHelper(window).Handle;var info=new Monitor{Size=Marshal.SizeOf<Monitor>()};

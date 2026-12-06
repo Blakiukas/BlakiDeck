@@ -17,7 +17,7 @@ public partial class SystemMonitorWidget
             ("CLOCK",source.Latest.GetValueOrDefault(MetricKind.GpuClock) is {} clock?$"{clock:0} MHz":"Unavailable"),
             ("PERFORMANCE STATUS",gpu.Reasons.HasValue?LimitReason(gpu):"Unavailable"),("WIN POWER PLAN",PowerPlanName())];
     }
-    internal static bool SupportsGraph(MetricKind kind)=>NormalizeMetric(kind)!=MetricKind.CodexFiveHour&&!IsTextMetric(kind)&&kind is not MetricKind.HardwareSensor and not MetricKind.DiskTemperature and not MetricKind.DiskWear;
+    internal static bool SupportsGraph(MetricKind kind)=>NormalizeMetric(kind)!=MetricKind.CodexFiveHour&&!IsTextMetric(kind)&&kind is not MetricKind.GameCpuCores and not MetricKind.GameFrames and not MetricKind.SystemReadings and not MetricKind.FrameDetails and not MetricKind.FrameAnalysis and not MetricKind.FrameGeneration and not MetricKind.HardwareSensor and not MetricKind.DiskTemperature and not MetricKind.DiskWear;
     internal static string LimitReason(NvidiaSnapshot gpu)
     {
         if(gpu.Reasons is not {} bits)return "N/A";

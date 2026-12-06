@@ -364,6 +364,7 @@ internal sealed class MacroRunner
 {
     internal static MacroRunner Current {get;}=new();
     private CancellationTokenSource? cancellation;
+    private Guid? activeMacroId;
     private IMacroExecutor? activeExecutor;
     internal bool IsRunning=>cancellation!=null;
     internal string Status {get;private set;}="Ready";
@@ -376,6 +377,7 @@ internal sealed class MacroRunner
         var snapshot=definition.Clone();MacroLibrary.Validate(snapshot);
         var executionSteps=snapshot.IconMode=="Alternate"&&snapshot.NextActionB?snapshot.AlternateSteps:snapshot.Steps;
         using var source=new CancellationTokenSource();cancellation=source;activeExecutor=executor;
+        activeMacroId=snapshot.Id;
         try
         {
             for(int i=0;i<executionSteps.Count;i++)
@@ -395,7 +397,7 @@ internal sealed class MacroRunner
         }
         catch(OperationCanceledException){Status=snapshot.Name+" — stopped";}
         catch{Status=snapshot.Name+" — failed";throw;}
-        finally{try{executor.ReleaseKeys();}finally{SecondsRemaining=null;activeExecutor=null;cancellation=null;Changed?.Invoke(this,EventArgs.Empty);}}
+        finally{try{executor.ReleaseKeys();}finally{SecondsRemaining=null;activeExecutor=null;activeMacroId=null;cancellation=null;Changed?.Invoke(this,EventArgs.Empty);}}
     }
     internal static bool TryActivate(string? target,Window? owner)
     {
@@ -405,6 +407,7 @@ internal sealed class MacroRunner
     private static async Task ActivateAsync(string? target,Window? owner)
     {
         try{var macro=MacroLibrary.Current.Find(target)??throw new InvalidOperationException("This macro was deleted or is unavailable. Choose another macro from the library.");
+            if(Current.activeMacroId==macro.Id)return;
             if(Current.IsRunning)throw new InvalidOperationException("A macro is already running.");
             using var countdown=new MacroCountdown(Current,owner,MacroLibrary.Current.IconFor(target),target);await Current.RunAsync(macro,new WindowsMacroExecutor{MicrophoneStateChanged=(device,muted)=>MicrophoneFeedback.Show(owner,device,muted),CameraStateChanged=(device,on)=>MicrophoneFeedback.ShowState(owner,device,on?"CAMERA ENABLED":"CAMERA DISABLED",!on)},completed:MacroLibrary.Current.CompleteAction);}
         catch(Exception ex){InteractionDiagnostics.RecordFailure("Macro execution",ex);if(owner!=null)AppMessage.Show(owner,ex.Message,"Macro");else AppMessage.Show(ex.Message,"Macro");}

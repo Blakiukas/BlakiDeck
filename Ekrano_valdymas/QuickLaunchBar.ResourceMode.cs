@@ -32,7 +32,7 @@ public partial class QuickLaunchBar
     }
     private void RefreshGameElapsed()
     {
-        bool visible=gameModeIndicator&&compactGameIcon.Source!=null&&gameElapsed.HasValue;
+        bool visible=gameModeIndicator&&gameElapsed.HasValue;
         compactGameElapsed.Visibility=visible?System.Windows.Visibility.Visible:System.Windows.Visibility.Collapsed;
         string next=visible?FormatGameElapsed(gameElapsed!.Value+(gameElapsedRunning?Stopwatch.GetElapsedTime(gameElapsedTimestamp):TimeSpan.Zero)):string.Empty;
         if(compactGameElapsed.Text!=next)compactGameElapsed.Text=next;
@@ -47,9 +47,9 @@ public partial class QuickLaunchBar
     private void RefreshResourceModeIcon()
     {
         bool hasApplicationIcon=gameModeIndicator&&compactGameIcon.Source!=null;
-        compactGameIndicator.Visibility=hasApplicationIcon?System.Windows.Visibility.Visible:System.Windows.Visibility.Collapsed;
+        compactGameIndicator.Visibility=gameModeIndicator?System.Windows.Visibility.Visible:System.Windows.Visibility.Collapsed;
         compactGameIcon.Visibility=hasApplicationIcon?System.Windows.Visibility.Visible:System.Windows.Visibility.Collapsed;
-        compactToggleIcon.Visibility=hasApplicationIcon?System.Windows.Visibility.Collapsed:System.Windows.Visibility.Visible;
+        compactToggleIcon.Visibility=(hasApplicationIcon||(gameModeIndicator&&gameElapsed.HasValue))?System.Windows.Visibility.Collapsed:System.Windows.Visibility.Visible;
         compactToggleIcon.Data=Geometry.Parse(compactIconState?"M 4,15 L 12,7 L 20,15":"M 4,7 L 12,15 L 20,7");
     }
 }
