@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace Ekrano_valdymas;
 
-internal sealed record PcSpecificationDevice(string Name,string Text,string HardwareKind="",string HardwareName="");
+internal sealed record PcSpecificationDevice(string Name,string Text,string HardwareKind="",string HardwareName="",bool IsMemory=false,string MemorySerial="",string Category="");
 internal sealed record PcSpecificationSection(string Title,string Text)
 {
     internal PcSpecificationDevice[] Devices => (Title is "System" or "Board & BIOS" ? [Text] : Text.Split([Environment.NewLine+Environment.NewLine],StringSplitOptions.RemoveEmptyEntries))
@@ -14,13 +14,14 @@ internal sealed record PcSpecificationSection(string Title,string Text)
             string Field(string label)=>lines.FirstOrDefault(l=>l.StartsWith(label+": "))?[(label.Length+2)..]??"";
             string name=Title switch {"Memory"=>Field("Part")+" · "+Field("Capacity")+" · module "+(index+1),"Board & BIOS"=>Field("Board"),"System"=>Field("Windows"),_=>""};
             if(string.IsNullOrWhiteSpace(name))name=lines[0].Contains(": ")?lines[0][(lines[0].IndexOf(": ")+2)..]:lines[0];
-            return new PcSpecificationDevice(name,text,Title=="CPU"?"Cpu":Title=="Graphics"?"Gpu":"",name);
+            if(Title=="Audio" && Field("Brand / driver family")=="iFi (AMR)")name="iFi · "+name;
+            return new PcSpecificationDevice(name,text,Title=="CPU"?"Cpu":Title=="Graphics"?"Gpu":"",name,Title=="Memory",Title=="Memory"?Field("Serial"):"",Title);
         }).ToArray();
 }
 
-internal static class PcSpecifications
+internal static partial class PcSpecifications
 {
-    internal static Task<PcSpecificationSection[]> ReadAsync()=>Task.Run(Read);
+    internal static Task<PcSpecificationSection[]> ReadAsync()=>Task.Run(()=>Read().SelectMany(section=>section.Title=="Graphics"?SplitGraphics(section):[section]).ToArray());
     private static string Value(object? value)=>value switch
     {
         null=>"Not reported",
@@ -31,6 +32,8 @@ internal static class PcSpecifications
     private static string Bytes(object? value)=>ulong.TryParse(Value(value),out var n)&&n>0
         ?n>=1099511627776UL?$"{n/1099511627776d:0.##} TB":$"{n/1073741824d:0.##} GB":"Not reported";
     private static string Frequency(object? value)=>uint.TryParse(Value(value),out var n)&&n>0?$"{n} MHz":"Not reported";
+    private static string YesNo(object? value)=>value is bool b?(b?"Yes":"No"):"Not reported";
+    private static string Cache(object? value)=>ulong.TryParse(Value(value),out var n)&&n>0?(n>=1024?$"{n/1024d:0.##} MB":$"{n} KB"):"Not reported";
     private static string MemoryType(object? value)=>Value(value) switch{"26"=>"DDR4","34"=>"DDR5","24"=>"DDR3","30"=>"LPDDR4","35"=>"LPDDR5",_=>"Not reported"};
     private static string Date(object? value){try{return ManagementDateTimeConverter.ToDateTime(Value(value)).ToString("yyyy-MM-dd");}catch{return "Not reported";}}
     private static string ReadRows(string query,(string Property,string Label,Func<object?,string>? Format)[] fields,string scope=@"root\cimv2")
@@ -75,25 +78,21 @@ internal static class PcSpecifications
     [
         new("System",ReadRows("SELECT Manufacturer,Model,SystemType,TotalPhysicalMemory FROM Win32_ComputerSystem",
             [("Manufacturer","Manufacturer",null),("Model","Model",null),("SystemType","Architecture",null),("TotalPhysicalMemory","RAM available to Windows",Bytes)])+Environment.NewLine+Environment.NewLine+
-            ReadRows("SELECT Caption,Version,BuildNumber,OSArchitecture FROM Win32_OperatingSystem",
-            [("Caption","Windows",null),("Version","Version",null),("BuildNumber","Build",null),("OSArchitecture","OS architecture",null)])),
-        new("CPU",ReadRows("SELECT Name,Manufacturer,SocketDesignation,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed,L2CacheSize,L3CacheSize,AddressWidth FROM Win32_Processor",
-            [("Name","Processor",null),("Manufacturer","Manufacturer",null),("SocketDesignation","Socket",null),("NumberOfCores","Cores",null),("NumberOfLogicalProcessors","Logical processors",null),("MaxClockSpeed","Reported base / maximum clock",Frequency),("L2CacheSize","L2 cache (KB)",null),("L3CacheSize","L3 cache (KB)",null),("AddressWidth","Address width (bits)",null)])),
-        new("Memory",ReadRows("SELECT DeviceLocator,BankLabel,Manufacturer,PartNumber,Capacity,SMBIOSMemoryType,Speed,ConfiguredClockSpeed,DataWidth,ConfiguredVoltage FROM Win32_PhysicalMemory",
-            [("DeviceLocator","Slot",null),("BankLabel","Bank",null),("Manufacturer","Manufacturer",null),("PartNumber","Part",null),("Capacity","Capacity",Bytes),("SMBIOSMemoryType","Type",MemoryType),("Speed","Reported speed (MT/s)",null),("ConfiguredClockSpeed","Configured speed (MT/s)",null),("DataWidth","Data width (bits)",null),("ConfiguredVoltage","Configured voltage",v=>uint.TryParse(Value(v),out var n)&&n>0?$"{n/1000d:0.###} V":"Not reported")])),
-        new("Graphics",ReadRows("SELECT Name,VideoProcessor,AdapterCompatibility,DriverVersion,DriverDate,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate FROM Win32_VideoController",
-            [("Name","Graphics adapter",null),("VideoProcessor","Processor",null),("AdapterCompatibility","Manufacturer",null),("Name","Dedicated VRAM (driver reported)",GpuMemory),("DriverVersion","Driver",null),("DriverDate","Driver date",Date),("CurrentHorizontalResolution","Reported display width (px)",null),("CurrentVerticalResolution","Reported display height (px)",null),("CurrentRefreshRate","Reported refresh rate (Hz)",null)])),
-        new("Storage",ReadRows("SELECT Model,Size,InterfaceType,MediaType,FirmwareRevision,Partitions,BytesPerSector FROM Win32_DiskDrive",
-            [("Model","Drive",null),("Size","Capacity",Bytes),("InterfaceType","Windows-reported interface",null),("MediaType","Media",null),("FirmwareRevision","Firmware",null),("Partitions","Partitions",null),("BytesPerSector","Bytes per sector",null)])+Environment.NewLine+Environment.NewLine+
-            ReadRows("SELECT DeviceID,FileSystem,Size,FreeSpace FROM Win32_LogicalDisk WHERE DriveType=3",
-            [("DeviceID","Volume",null),("FileSystem","File system",null),("Size","Capacity",Bytes),("FreeSpace","Free",Bytes)])),
+            ReadRows("SELECT Caption,Version,BuildNumber,OSArchitecture,LastBootUpTime FROM Win32_OperatingSystem",
+            [("Caption","Windows",null),("Version","Version",null),("BuildNumber","Build",null),("OSArchitecture","OS architecture",null),("LastBootUpTime","Last boot",v=>{try{return ManagementDateTimeConverter.ToDateTime(Value(v)).ToString("yyyy-MM-dd HH:mm:ss");}catch{return "Not reported";}})])+Environment.NewLine+"Power plan: "+SystemMonitorWidget.PowerPlanName()),
+        new("CPU",ReadRows("SELECT Name,Manufacturer,SocketDesignation,NumberOfCores,NumberOfEnabledCore,NumberOfLogicalProcessors,MaxClockSpeed,L2CacheSize,L3CacheSize,AddressWidth,VirtualizationFirmwareEnabled FROM Win32_Processor",
+            [("Name","Processor",null),("Manufacturer","Manufacturer",null),("SocketDesignation","Socket",null),("NumberOfCores","Cores",null),("NumberOfEnabledCore","Enabled cores",null),("NumberOfLogicalProcessors","Logical processors",null),("MaxClockSpeed","Windows-reported maximum clock",Frequency),("L2CacheSize","L2 cache",Cache),("L3CacheSize","L3 cache",Cache),("AddressWidth","Address width (bits)",null),("VirtualizationFirmwareEnabled","Firmware virtualization enabled",YesNo)])),
+        new("Memory",ReadRows("SELECT DeviceLocator,BankLabel,Manufacturer,PartNumber,SerialNumber,Capacity,SMBIOSMemoryType,Speed,ConfiguredClockSpeed,DataWidth,ConfiguredVoltage FROM Win32_PhysicalMemory",
+            [("DeviceLocator","Slot",null),("BankLabel","Bank",null),("Manufacturer","Manufacturer",null),("PartNumber","Part",null),("SerialNumber","Serial",null),("Capacity","Capacity",Bytes),("SMBIOSMemoryType","Type",MemoryType),("Speed","Reported speed (MT/s)",null),("ConfiguredClockSpeed","Configured speed (MT/s)",null),("DataWidth","Data width (bits)",null),("ConfiguredVoltage","Voltage (firmware reported, not measured)",v=>uint.TryParse(Value(v),out var n)&&n>0?$"{n/1000d:0.###} V":"Not reported")])),
+        new("Graphics",ReadRows("SELECT Name,PNPDeviceID,VideoProcessor,AdapterCompatibility,DriverVersion,DriverDate,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate FROM Win32_VideoController",
+            [("Name","Graphics adapter",null),("PNPDeviceID","Device ID",null),("VideoProcessor","Processor",null),("AdapterCompatibility","Manufacturer",null),("Name","Dedicated VRAM (driver reported)",GpuMemory),("DriverVersion","Driver",null),("DriverDate","Driver date",Date),("CurrentHorizontalResolution","Reported display width (px)",null),("CurrentVerticalResolution","Reported display height (px)",null),("CurrentRefreshRate","Reported refresh rate (Hz)",null)])),
+        new("Storage",ReadStorage()),
         new("Board & BIOS",ReadRows("SELECT Manufacturer,Product,Version FROM Win32_BaseBoard",
             [("Manufacturer","Manufacturer",null),("Product","Board",null),("Version","Revision",null)])+Environment.NewLine+Environment.NewLine+
-            ReadRows("SELECT Manufacturer,SMBIOSBIOSVersion,ReleaseDate FROM Win32_BIOS",
-            [("Manufacturer","BIOS vendor",null),("SMBIOSBIOSVersion","BIOS version",null),("ReleaseDate","Release date",Date)])),
+            ReadRows("SELECT Manufacturer,SMBIOSBIOSVersion,ReleaseDate,SMBIOSMajorVersion,SMBIOSMinorVersion FROM Win32_BIOS",
+            [("Manufacturer","BIOS vendor",null),("SMBIOSBIOSVersion","BIOS version",null),("ReleaseDate","Release date",Date),("SMBIOSMajorVersion","SMBIOS major version",null),("SMBIOSMinorVersion","SMBIOS minor version",null)])),
         new("Displays",ReadDisplays()),
-        new("Network",ReadRows("SELECT Name,Manufacturer,NetConnectionID,NetEnabled,Speed FROM Win32_NetworkAdapter WHERE PhysicalAdapter=True",
-            [("Name","Network adapter",null),("Manufacturer","Manufacturer",null),("NetConnectionID","Connection",null),("NetEnabled","Enabled",null),("Speed","Reported link rate",v=>ulong.TryParse(Value(v),out var n)&&n>0&&n<long.MaxValue?$"{n/1000000d:0.##} Mbit/s":"Not connected / not reported")])),
+        new("Network",ReadNetwork()),
         new("Audio",ReadAudio())
     ];
 
@@ -125,7 +124,7 @@ internal static class PcSpecifications
             string hz=display.Denominator>0&&display.Numerator>0?$"{display.Numerator/(double)display.Denominator:0.##} Hz":"Not reported";
             string resolution=display.Width>0&&display.Height>0?$"{display.Width} × {display.Height} px":"Not reported";
             var lines=new List<string>{"Monitor: "+display.Name,"Active signal resolution: "+resolution,"Refresh rate: "+hz,"Windows display: "+display.Device};
-            if(screen!=null){lines.Add($"Desktop resolution: {screen.Bounds.Width} × {screen.Bounds.Height} px");lines.Add("Primary display: "+(screen.Primary?"Yes":"No"));}
+            if(screen!=null){lines.Add($"Desktop bounds (Windows coordinates): {screen.Bounds.Width} × {screen.Bounds.Height} px");lines.Add("Primary display: "+(screen.Primary?"Yes":"No"));}
             lines.Add("Rotation: "+(display.Rotation switch{1=>"0°",2=>"90°",3=>"180°",4=>"270°",_=>"Not reported"}));
             if(metadata.TryGetValue(Key(display.Path),out string? detail))lines.Add(detail);
             blocks.Add(string.Join(Environment.NewLine,lines));
@@ -139,10 +138,17 @@ internal static class PcSpecifications
         try
         {
             using var enumerator=new NAudio.CoreAudioApi.MMDeviceEnumerator();
+            var defaults=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+            foreach(var flow in new[]{NAudio.CoreAudioApi.DataFlow.Render,NAudio.CoreAudioApi.DataFlow.Capture})
+                foreach(var role in new[]{NAudio.CoreAudioApi.Role.Console,NAudio.CoreAudioApi.Role.Multimedia,NAudio.CoreAudioApi.Role.Communications})
+                    try{using var endpoint=enumerator.GetDefaultAudioEndpoint(flow,role);if(!defaults.TryGetValue(endpoint.ID,out var roles))defaults[endpoint.ID]=roles=[];roles.Add(role switch {NAudio.CoreAudioApi.Role.Console=>"System",NAudio.CoreAudioApi.Role.Multimedia=>"Media",_=>"Communications"});}catch{}
             foreach(var device in enumerator.EnumerateAudioEndPoints(NAudio.CoreAudioApi.DataFlow.All,NAudio.CoreAudioApi.DeviceState.Active))
             using(device)
             {
                 string text="Audio endpoint: "+device.FriendlyName+Environment.NewLine+"Direction: "+(device.DataFlow==NAudio.CoreAudioApi.DataFlow.Render?"Playback":"Recording");
+                text+=Environment.NewLine+"Device name: "+device.DeviceFriendlyName;
+                if(device.DeviceFriendlyName.Equals("AMR HD+ USB Audio",StringComparison.OrdinalIgnoreCase))text+=Environment.NewLine+"Brand / driver family: iFi (AMR)";
+                text+=Environment.NewLine+"Default role: "+(defaults.TryGetValue(device.ID,out var roles)?string.Join(" / ",roles):"Not a default endpoint");
                 try { using var client=device.CreateAudioClient();var f=client.MixFormat;text+=$"\nShared-mode sample rate: {f.SampleRate} Hz\nChannels: {f.Channels}\nShared-mode format: {f.BitsPerSample} bit · {f.Encoding}"; } catch { }
                 devices.Add(text.Replace("\r\n","\n").Replace("\n",Environment.NewLine));
             }

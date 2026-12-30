@@ -63,6 +63,20 @@ internal sealed class MetalMinimizeFace : FrameworkElement
 // Shared rail geometry keeps the active card and its base one continuous face.
 internal sealed class CatalogRailFace : FrameworkElement
 {
+ private DrawingGroup? settledDrawing;
+ internal bool DeferLayoutDrawing {get;set;}
+ protected override void OnRender(DrawingContext dc)
+ {
+  // Native layered-window resizing can render several intermediate layouts
+  // synchronously. Keep the last surface until the placement transaction ends.
+  if(!DeferLayoutDrawing || settledDrawing==null)
+  {
+   var drawing=new DrawingGroup();
+   using(var context=drawing.Open())DrawFace(context);
+   drawing.Freeze();settledDrawing=drawing;
+  }
+  dc.DrawDrawing(settledDrawing);
+ }
  internal MetalRailEdge? ConnectedEdge {get;set;}
  internal bool SquareOuterTop {get;set;}
  internal FrameworkElement? MaterialHost {get;set;}
@@ -106,9 +120,9 @@ internal sealed class CatalogRailFace : FrameworkElement
  internal Color Surface {get;set;}
  internal Brush?[] Materials {get;set;}=new Brush?[11];
  internal static Color Lighten(Color c,double amount)=>Color.FromRgb((byte)Math.Round(c.R+(255-c.R)*amount),(byte)Math.Round(c.G+(255-c.G)*amount),(byte)Math.Round(c.B+(255-c.B)*amount));
- protected override void OnRender(DrawingContext dc)
+ private void DrawFace(DrawingContext dc)
  {
-  base.OnRender(dc);double w=ActualWidth,h=ActualHeight;if(w<50||h<20)return;
+  double w=ActualWidth,h=ActualHeight;if(w<50||h<20)return;
   int count=Math.Clamp(TabCount,1,11);
   double step=w/count,baseY=h-RailGeometry.OriginalBaseThickness;var body=Lighten(Surface,.17);
   // The full top bar owns the shared base; do not draw a second local strip.

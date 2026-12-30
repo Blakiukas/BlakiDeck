@@ -66,6 +66,14 @@ namespace Ekrano_valdymas
                 {
                     string? command = await reader.ReadLineAsync();
                     if (command == null || command.Equals("EXIT", StringComparison.OrdinalIgnoreCase)) break;
+                    if(command=="READ RAM")
+                    {
+                        RamInformationSnapshot ram;
+                        try { ram=RamInformation.Read(computer); }
+                        catch(Exception error) { InteractionDiagnostics.RecordFailure("RAM snapshot",error);ram=RamInformationSnapshot.Unavailable("hardware reader failed"); }
+                        await writer.WriteLineAsync(JsonSerializer.Serialize(ram));
+                        continue;
+                    }
                     if(command.StartsWith("MODE ",StringComparison.Ordinal))
                     {
                         _=NativeEcoQoS.SetCurrentHelper(!command.EndsWith("Normal",StringComparison.Ordinal));
@@ -170,6 +178,16 @@ namespace Ekrano_valdymas
         internal volatile FrameQuery[] TimingQueries=[];
         internal volatile int AnalysisPid;
         internal Task Completion => Task.WhenAll(polling,helperLaunch);
+        private readonly System.Collections.Concurrent.ConcurrentQueue<TaskCompletionSource<RamInformationSnapshot>> ramRequests=new();
+        internal async Task<RamInformationSnapshot> ReadRamAsync(CancellationToken token)
+        {
+            if(Volatile.Read(ref disposed)!=0 || cancellation.IsCancellationRequested)
+                return RamInformationSnapshot.Unavailable("sensor helper is not connected; open Sensor support to retry");
+            var request=new TaskCompletionSource<RamInformationSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ramRequests.Enqueue(request);
+            try { return await request.Task.WaitAsync(TimeSpan.FromSeconds(20),token); }
+            finally { request.TrySetCanceled(); }
+        }
 
         public AdvancedSensorClient() : this(AdvancedSensorServer.PipeName+"."+Guid.NewGuid().ToString("N"), true) { }
         internal AdvancedSensorClient(string pipeName, bool startHelper, Action? launchOverride=null)
@@ -253,6 +271,15 @@ namespace Ekrano_valdymas
                 ResourceMode? previousMode=null;
                 while (!cancellation.IsCancellationRequested && pipe.IsConnected)
                 {
+                    while(ramRequests.TryDequeue(out var request))
+                    {
+                        if(request.Task.IsCompleted)continue;
+                        await writer.WriteLineAsync("READ RAM".AsMemory(),cancellation.Token);
+                        await writer.FlushAsync(cancellation.Token);
+                        string? response=await reader.ReadLineAsync(cancellation.Token);
+                        request.TrySetResult(response==null?RamInformationSnapshot.Unavailable("sensor helper disconnected"):
+                            JsonSerializer.Deserialize<RamInformationSnapshot>(response)??RamInformationSnapshot.Unavailable("invalid response"));
+                    }
                     if(previousMode!=ResourcePolicy.Mode)
                     {
                         previousMode=ResourcePolicy.Mode;

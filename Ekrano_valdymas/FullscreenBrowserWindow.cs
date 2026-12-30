@@ -269,6 +269,7 @@ namespace Ekrano_valdymas
                     if (hidden) toolbarBar.Visibility = Visibility.Collapsed;
                 }
             };
+            Timeline.SetDesiredFrameRate(animation,60);
             BeginAnimation(ToolbarVisibleHeightProperty, animation,
                 HandoffBehavior.SnapshotAndReplace);
         }

@@ -2,7 +2,12 @@
 
 BlakiDeck brings everyday PC controls into a customizable Windows desktop dashboard. Designed for touchscreen monitors and also usable with a mouse, it offers one to eleven tabs with individual layouts and skins.
 
+[Watch the 84-second BlakiDeck demo (MP4)](https://github.com/Blakiukas/BlakiDeck/releases/download/v1.0.12/BlakiDeck-Amber.mp4)
+
 ## Features
+
+- Check latency to a server of your choice with the Ping module. Switch monitoring on or off.
+- Display animated GIFs in the Media module and choose whether they loop.
 
 - Arrange Windows and web shortcuts, configurable macros and clocks.
 - Export a settings backup from Settings and import it after reinstalling, including dashboard layouts, macros and linked artwork.

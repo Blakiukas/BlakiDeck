@@ -186,14 +186,16 @@ public static class CommonMetal
         }
         FrameworkElement root = element;
         bool dashboard = false;
+        bool preparedModules = false;
         for (DependencyObject? parent = element; parent != null; parent = VisualTreeHelper.GetParent(parent))
         {
+            if(parent is FrameworkElement {Name:"widgetsGrid"}) preparedModules=true;
             if (parent is FrameworkElement candidate) root = candidate;
             if (parent is FrameworkElement { Name: "dashboardCanvas" } canvas) { root = canvas; dashboard = true; break; }
         }
         double width = dashboard ? 1900 : Math.Max(1, root.ActualWidth);
         var material = dashboard
-            ? ((bool)root.GetValue(FullWidthFrameProperty) ? new Rect(0, -2, 1920, 559) : new Rect(10, -2, 1900, 559))
+            ? ((bool)root.GetValue(FullWidthFrameProperty) && !preparedModules ? new Rect(0, -2, 1920, 559) : new Rect(10, -2, 1900, 559))
             : new Rect(0, 0, width, width * 559 / 1900);
         // Sliding chrome keeps its original material sample attached to itself;
         // ordinary dashboard surfaces retain the shared window-space material.
@@ -270,9 +272,16 @@ public static class CommonMetal
         // Player mode preserves module layout behind the player with Opacity=0.
         // WPF IsVisible remains true for those fully transparent ancestors.
         for(DependencyObject? p=element;p!=null;p=VisualTreeHelper.GetParent(p))
-            if(p is UIElement visual && visual.Opacity<=0)return false;
+            if(p is UIElement visual && visual.Opacity<=0 && !GetRetainPreparedSurface(visual))return false;
         return true;
     }
+
+    // The active compact dashboard keeps its measured module surfaces ready.
+    // This does not retain detached tabs or modules covered by the music player.
+    internal static readonly DependencyProperty RetainPreparedSurfaceProperty = DependencyProperty.RegisterAttached(
+        "RetainPreparedSurface", typeof(bool), typeof(CommonMetal), new PropertyMetadata(false));
+    internal static bool GetRetainPreparedSurface(DependencyObject element)=>(bool)element.GetValue(RetainPreparedSurfaceProperty);
+    internal static void SetRetainPreparedSurface(DependencyObject element,bool value)=>element.SetValue(RetainPreparedSurfaceProperty,value);
 
     private static void Changed(DependencyObject obj, DependencyPropertyChangedEventArgs args)
     {
@@ -281,6 +290,7 @@ public static class CommonMetal
         var ownership=surfaceOwnership.GetValue(element,_=>new());
         var property = element is Border ? Border.BackgroundProperty : element is Panel ? Panel.BackgroundProperty : element is Control ? Control.BackgroundProperty : null;
         Rect previous = Rect.Empty; int version = -1;Size previousSize=Size.Empty;CornerRadius previousCorners=new();
+        double previousSampling=-1;
         System.Windows.Threading.DispatcherOperation? pending=null, pendingRelease=null;
         void Release()
         {
@@ -349,7 +359,9 @@ public static class CommonMetal
             }
             bool resourceReset = property != null && ReferenceEquals(element.GetValue(property), Application.Current.Resources["PanelMetalBrush"]);
             var corners=element is Border edge?edge.CornerRadius:new CornerRadius();
-            if (previous == viewport && version == revision && previousSize==element.RenderSize&&previousCorners==corners&&!resourceReset) return;
+            double sampling=LightMetalBevel.Sampling(element);
+            if (previous == viewport && version == revision && previousSize==element.RenderSize&&previousCorners==corners&&previousSampling==sampling&&!resourceReset) return;
+            previousSampling=sampling;
             previous = viewport; version = revision;previousSize=element.RenderSize;previousCorners=corners;
             // This component owns the spatial material once loaded. Keeping a
             // DynamicResource expression with SetCurrentValue allows unrelated

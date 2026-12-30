@@ -304,12 +304,21 @@ public partial class QuickLaunchBar
 
     internal void SetMusicBackgroundContext(bool value){musicBackgroundContext=value;SetValue(IconShadowHost.PlayerModeProperty,value);foreach(var border in editableTabBorders)if(border.Child is TabInkLayout layout)layout.ClipToBounds=false;ApplyBarMaterial();}
     private bool webOuterCorners,webTabsAtTop;
+    internal void DeferRailLayout(bool defer)
+    {
+        catalogFace.DeferLayoutDrawing=defer;
+        if(!defer)catalogFace.InvalidateVisual();
+    }
     internal void SetWebOuterCorners(bool enabled,bool atTop)
     {
         if(webOuterCorners==enabled&&webTabsAtTop==atTop)return;
         webOuterCorners=enabled;webTabsAtTop=atTop;
         catalogFace.SquareOuterTop=minimizeFace.SquareOuterTop=enabled&&!atTop;
-        ApplyBarMaterial();
+        // A Web join changes only the outline. Reapplying the material also
+        // recreates shortcut text/icon presentation during the resize.
+        if(topBarGrid.ActualWidth>20&&topBarGrid.ActualHeight>20)
+            topBarGrid.Clip=RailGeometry.OuterClip(topBarGrid.ActualWidth,topBarGrid.ActualHeight,enabled&&atTop);
+        catalogFace.InvalidateVisual();minimizeFace.InvalidateVisual();railMachining.InvalidateVisual();
     }
     private void ApplyBarMaterial()
     {

@@ -15,7 +15,7 @@ namespace Ekrano_valdymas
         {
             ("MusicPlayerCard", "Player"), ("Playlist", "Playlist — requires Player"), ("HudVisualizer", "BlakiHUD music visualizer"),
             ("Media", "Media — image / video"), ("Obs", "OBS Controls"), ("Weather", "Weather"),
-            ("Airthings", "Airthings"), ("System", "System Monitor"), ("Shortcuts", "Shortcuts 1×1"),
+            ("Airthings", "Airthings"), ("System", "System Monitor"), ("Ping", "Ping"), ("Shortcuts", "Shortcuts 1×1"),
             ("Hue", "Philips Hue — requires Hue Bridge"),
             ("WebShortcuts", "Web shortcuts"), ("AnalogVuCard", "VU — full card"), ("MacroLibrary", "Macro library")
         };

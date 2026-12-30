@@ -8,7 +8,7 @@
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
 		<AssemblyName>BlakiDeck</AssemblyName>
-		<Version>1.0.11</Version>
+		<Version>1.0.12</Version>
 		<Product>BlakiDeck</Product>
 		<Title>BlakiDeck</Title>
 		<Company>Blakiukas</Company>

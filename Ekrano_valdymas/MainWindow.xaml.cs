@@ -176,6 +176,7 @@ namespace Ekrano_valdymas
         private MacroLibraryCard? macroLibraryCard;
         private HudVisualizerCard? hudVisualizerCard;
         private PlaylistCard? playlistCard;
+        private PingWidget? pingWidget;
         private WebShortcutsWidget? webShortcutsWidget;
         private bool webShortcutsImagesOnly;
         private double webListRowHeight=32;
@@ -583,6 +584,25 @@ namespace Ekrano_valdymas
             usageOverlayWindow?.AlignToDashboard();
         }
 
+        private long nextInputRecovery;
+        private void CheckDashboardPointer()
+        {
+            if (applicationClosing || autoDashInputTransparent || !IsVisible || !IsEnabled ||
+                !IsHitTestVisible || Mouse.Captured != null || Mouse.DirectlyOver != null ||
+                !GetCursorPos(out var cursor)) return;
+            var point = PointFromScreen(new Point(cursor.X, cursor.Y));
+            if (point.X < 0 || point.Y < 0 || point.X >= ActualWidth || point.Y >= ActualHeight) return;
+            var target = InputHitTest(point);
+            if (target == null)
+            {
+                InvalidateVisual();
+                if (Content is UIElement root) root.InvalidateVisual();
+            }
+            Mouse.Synchronize();
+            Mouse.UpdateCursor();
+            InteractionDiagnostics.Log($"Pointer resync target={target?.GetType().Name} over={Mouse.DirectlyOver?.GetType().Name}");
+        }
+
         private IntPtr WindowProc(
             IntPtr hwnd,
             int message,
@@ -590,6 +610,12 @@ namespace Ekrano_valdymas
             IntPtr lParam,
             ref bool handled)
         {
+            if (message == 0x0200 && Environment.TickCount64 >= nextInputRecovery &&
+                Mouse.DirectlyOver == null && Mouse.Captured == null && !applicationClosing)
+            {
+                nextInputRecovery = Environment.TickCount64 + 500;
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(CheckDashboardPointer));
+            }
             if (message == 0x02E0 && !aligningLinkedWindows && WindowState == WindowState.Normal &&
                 GetWindowRect(hwnd,out NativeRect beforeDpi))
             {
@@ -676,6 +702,10 @@ namespace Ekrano_valdymas
             }
 
             int packedPosition = unchecked((int)lParam.ToInt64());
+            // Native hit tests can arrive while the WPF source is detaching.
+            // PointFromScreen requires a live presentation source.
+            if(applicationClosing || PresentationSource.FromVisual(this) is not HwndSource {IsDisposed:false})
+                return IntPtr.Zero;
             Point screenPoint = new(
                 (short)(packedPosition & 0xFFFF),
                 (short)((packedPosition >> 16) & 0xFFFF));
@@ -1433,6 +1463,7 @@ namespace Ekrano_valdymas
             {
                 CompleteSlide();
             };
+            Timeline.SetDesiredFrameRate(animation,60);
             autoDashTranslate.BeginAnimation(
                 TranslateTransform.YProperty, animation, HandoffBehavior.SnapshotAndReplace);
         }
@@ -2162,7 +2193,7 @@ namespace Ekrano_valdymas
             object? sender,
             EventArgs e)
         {
-            bool compact = !isCompact;
+            bool compact = !(compactTransitionTarget??isCompact);
             if (!compact) SetAutoDashHidden(false, immediate: true);
             activeBrowser?.SetDashboardExpanded(!compact);
             SetCompactMode(compact, () =>
@@ -2342,6 +2373,7 @@ namespace Ekrano_valdymas
                     ModuleKind.Media => GetMediaWidget(),
                     ModuleKind.Obs => obsWidget,
                     ModuleKind.Weather => weatherWidget,
+                    ModuleKind.Ping => pingWidget ??= new PingWidget(),
                     ModuleKind.System => EnsureSystemMonitor(),
                     ModuleKind.Shortcuts => shortcutsWidget = GetTabShortcuts("regular"),
                     ModuleKind.Shortcuts2 => shortcutsWidget2 = GetTabShortcuts("second"),
@@ -2702,9 +2734,9 @@ namespace Ekrano_valdymas
 
             widgetsGrid.BeginAnimation(OpacityProperty, null);
             widgetsGrid.Opacity = 0;
-            widgetsGrid.Visibility = Visibility.Collapsed;
-            widgetsRow.Height = new GridLength(0);
-            moduleGapRow.Height = new GridLength(0);
+            widgetsGrid.Visibility = Visibility.Visible;
+            PrepareCompactModules();
+            moduleGapRow.Height = new GridLength(9);
             dashboardCanvas.Height = CompactCanvasHeight;
             MinHeight = 66;
 
@@ -2714,17 +2746,39 @@ namespace Ekrano_valdymas
 
         private void SetCompactMode(bool compact, Action? completed = null)
         {
+#if PRODUCT_DIAGNOSTICS
+            var phaseClock=Stopwatch.StartNew();
+            void Phase(string name){InteractionDiagnostics.Log($"CompactPhase compact={compact} web={activeBrowser!=null} phase={name} ms={phaseClock.Elapsed.TotalMilliseconds:0.###}");phaseClock.Restart();}
+#endif
             long version=++compactTransitionVersion;
+            double startProgress=dashboardRevealStart!=null?dashboardRevealProgress:(isCompact?0:1);
             StopDashboardReveal();
+            compactTransitionTarget=compact;
             widgetsGrid.BeginAnimation(OpacityProperty,null);
-            if(compact==isCompact) { completed?.Invoke(); return; }
+            if(compact==isCompact)
+            {
+                quickLaunchBar.SetCompactMode(compact);
+                if(!compact&&startProgress<1&&GetWindowRect(windowHandle,out NativeRect currentBounds))
+                    RevealDashboard(version,completed,currentBounds,true,startProgress);
+                else {compactTransitionTarget=null;completed?.Invoke();}
+                return;
+            }
             if(!compact && IsLoaded && SystemParameters.ClientAreaAnimation) PreserveCompactFrame();
+#if PRODUCT_DIAGNOSTICS
+            Phase("preserve");
+#endif
             if(compact) { expandedWidth=ActualWidth; expandedHeight=ActualHeight; }
-            isCompact=compact;
             void Commit()
             {
                 if(version!=compactTransitionVersion) return;
+#if PRODUCT_DIAGNOSTICS
+                Phase("animation-wait");
+#endif
+                isCompact=compact;
                 bool reveal=!compact && IsLoaded && SystemParameters.ClientAreaAnimation;
+                quickLaunchBar.DeferRailLayout(true);
+                try
+                {
                 using (Dispatcher.DisableProcessing())
                 {
                     // Capture the native anchor before changing WPF layout. A
@@ -2732,29 +2786,66 @@ namespace Ekrano_valdymas
                     NativeRect targetBounds=ModeBoundsPixels();
                     widgetsGrid.BeginAnimation(OpacityProperty,null);
                     widgetsGrid.Opacity=compact?0:1;
-                    widgetsGrid.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
-                    widgetsRow.Height=compact?new GridLength(0):new GridLength(1,GridUnitType.Star);
+                    widgetsGrid.Visibility=Visibility.Visible;
+                    PrepareCompactModules();
                     bool hiddenMusicBar=!compact&&musicConsoleEnabled&&musicTopBarHidden;
                     quickLaunchBar.Visibility=hiddenMusicBar?Visibility.Collapsed:Visibility.Visible;
                     musicTopBarRow.Height=new GridLength(hiddenMusicBar?0:104);
-                    moduleGapRow.Height=new GridLength(compact||hiddenMusicBar?0:9);
+                    moduleGapRow.Height=new GridLength(hiddenMusicBar?0:9);
                     dashboardCanvas.Height=compact?CompactCanvasHeight:ExpandedDashboardCanvasHeight;
                     UpdateBackgroundModuleActivity();
+#if PRODUCT_DIAGNOSTICS
+                    Phase("activity");
+#endif
                     // Install the initial clipped frame before exposing the
                     // expanded native window to layout/composition callbacks.
                     if(reveal) { UpdateWebPageLayout(); RevealDashboard(version,completed,targetBounds); }
+#if PRODUCT_DIAGNOSTICS
+                    Phase("reveal-setup");
+#endif
                     ApplyGeometry(targetBounds);
+#if PRODUCT_DIAGNOSTICS
+                    Phase("geometry");
+#endif
                 }
                 // UpdateLayout also raises UI Automation events. Their COM
                 // callbacks need dispatcher processing, especially on first use.
                 UpdateLayout();
+                }
+                finally {quickLaunchBar.DeferRailLayout(false);}
+#if PRODUCT_DIAGNOSTICS
+                Phase("layout");
+#endif
                 ApplyAutoDimOpacity();
-                if(!reveal) completed?.Invoke();
+                if(!reveal) {compactTransitionTarget=null;completed?.Invoke();}
             }
             quickLaunchBar.SetCompactMode(compact);
+#if PRODUCT_DIAGNOSTICS
+            Phase("bar");
+#endif
             // A single layout/placement transaction avoids a faded full-size
             // window followed by a second resize on the compact button path.
-            Commit();
+            if(compact&&IsLoaded&&SystemParameters.ClientAreaAnimation&&GetWindowRect(windowHandle,out NativeRect expandedBounds))
+                RevealDashboard(version,Commit,expandedBounds,false,startProgress);
+            else if(!compact && dashboardRevealCover!=null)
+            {
+                // Show() creates the cover HWND before its first composition.
+                // Keep the compact owner intact until that surface is painted;
+                // otherwise SetWindowRgn/resize exposes an empty rail for a frame.
+                TimeSpan? coverFrame=null;
+                dashboardRevealStart=(_,args)=>
+                {
+                    if(version!=compactTransitionVersion)return;
+                    var frame=((RenderingEventArgs)args).RenderingTime;
+                    if(!coverFrame.HasValue){coverFrame=frame;return;}
+                    if(frame==coverFrame.Value)return;
+                    CompositionTarget.Rendering-=dashboardRevealStart;
+                    dashboardRevealStart=null;
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(Commit));
+                };
+                CompositionTarget.Rendering+=dashboardRevealStart;
+            }
+            else Commit();
         }
         private void AnimateWindowBounds(
             double left,
@@ -2847,6 +2938,7 @@ namespace Ekrano_valdymas
 
         private void DashboardGrid_LayoutUpdated(object? sender, EventArgs e)
         {
+            QueueModuleSnapshot();
             // Discover only: do not read or change formatting properties from
             // a layout-completion callback. Each new control is handled once.
             DiscoverFontScaleControls(this);
@@ -3888,6 +3980,7 @@ namespace Ekrano_valdymas
 
         private void UpdateBackgroundModuleActivity()
         {
+            PrepareCompactModules();
             bool covered=isCompact||musicConsoleEnabled;
             systemMonitorWidget?.SetSuspended(covered);wideSystemMonitor?.SetSuspended(covered);fullSystemMonitor?.SetSuspended(covered);
             bool pauseVisuals=covered||ResourcePolicy.IsGame;
@@ -3895,6 +3988,18 @@ namespace Ekrano_valdymas
             musicPlayerCard?.SetSuspended(covered);
             hudVisualizerCard?.SetSuspended(pauseVisuals);
             activeBrowser?.SetDashboardExpanded(!isCompact);
+        }
+
+        private void PrepareCompactModules()
+        {
+            // Keep the active module tree arranged at its expanded size even
+            // when the native compact window clips it out. Opacity and hit-test
+            // state hide it without invalidating all of its first-use materials.
+            widgetsGrid.VerticalAlignment=VerticalAlignment.Top;
+            widgetsGrid.Height=(musicConsoleEnabled?FullDashboardCanvasHeight:ExpandedDashboardCanvasHeight)-20-113;
+            widgetsRow.Height=new GridLength(widgetsGrid.Height);
+            widgetsGrid.IsHitTestVisible=!isCompact;
+            CommonMetal.SetRetainPreparedSurface(widgetsGrid,isCompact&&!musicConsoleEnabled);
         }
 
         private void UpdateMusicViewport()
@@ -3998,6 +4103,7 @@ namespace Ekrano_valdymas
                 dashboardLayouts.Where((_,i)=>i!=activeDashboardLayoutTab)
                     .Any(p=>p?.Modules?.Contains(module)==true);
             bool playerNeeded=Uses("MusicPlayerCard"),vuNeeded=Uses("AnalogVuCard");
+            if(!Uses("Ping") && pingWidget is {} ping){ping.Dispose();pingWidget=null;}
             bool wideNeeded=musicConsoleEnabled||dashboardLayouts.Where((_,i)=>i!=activeDashboardLayoutTab)
                 .Any(p=>p?.MusicConsoleEnabled==true);
             if(!playerNeeded&&musicPlayerCard is {} player){player.Release();musicPlayerCard=null;}
@@ -4148,6 +4254,7 @@ namespace Ekrano_valdymas
             ,Airthings
             ,Shortcuts3
             ,Media
+            ,Ping
         }
 
         private enum DockEdge

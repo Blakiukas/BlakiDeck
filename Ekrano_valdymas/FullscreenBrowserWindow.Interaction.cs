@@ -56,6 +56,22 @@ internal sealed partial class FullscreenBrowserWindow
         UpdatePageInteractionBounds(interactionChanged);
     }
 
+    internal Action<double> PrepareDashboardPageTransition(bool active, System.Windows.Rect? bounds, bool atTop)
+    {
+        Thickness start=webView.Margin;
+        SetPageInteractionState(active,bounds,atTop);
+        Thickness target=pageMarginTarget??webView.Margin;
+        webView.BeginAnimation(FrameworkElement.MarginProperty,null);
+        webView.Margin=start;
+        // MainWindow owns the one reveal clock, including interrupted/reversed
+        // transitions. Native WebView and panel consume the same eased fraction.
+        return progress => webView.Margin=new Thickness(
+            start.Left+(target.Left-start.Left)*progress,
+            start.Top+(target.Top-start.Top)*progress,
+            start.Right+(target.Right-start.Right)*progress,
+            start.Bottom+(target.Bottom-start.Bottom)*progress);
+    }
+
     private void UpdatePageInteractionBounds(bool animate = false)
     {
         if (!IsLoaded || ActualHeight <= 0) return;
@@ -90,12 +106,17 @@ internal sealed partial class FullscreenBrowserWindow
         element.BeginAnimation(FrameworkElement.MarginProperty, null);
         element.Margin = animate ? current : target;
         if (animate && current != target)
-            element.BeginAnimation(FrameworkElement.MarginProperty,
-                new ThicknessAnimation(current, target, InteractionTransitionDuration)
+        {
+            var animation=new ThicknessAnimation(current, target, InteractionTransitionDuration)
                 {
                     EasingFunction = CreateInteractionEasing(),
                     FillBehavior = FillBehavior.HoldEnd
-                }, HandoffBehavior.SnapshotAndReplace);
+                };
+            // A native WebView resize also relayouts the web document. Do not
+            // drive it at an unrelated high-refresh monitor's rendering rate.
+            Timeline.SetDesiredFrameRate(animation,60);
+            element.BeginAnimation(FrameworkElement.MarginProperty,animation,HandoffBehavior.SnapshotAndReplace);
+        }
     }
 
     private async Task InitializePageActivity(CoreWebView2 core)

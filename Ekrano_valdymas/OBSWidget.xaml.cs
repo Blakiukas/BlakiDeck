@@ -656,6 +656,7 @@ namespace Ekrano_valdymas
 
         private async Task<bool> StartObsAsync()
         {
+            if (IsObsRunning()) return true;
             var installation = await Task.Run(ObsInstallationLocator.Resolve);
             if (installation == null)
             {
@@ -668,6 +669,9 @@ namespace Ekrano_valdymas
                 if (installation == null) throw new ObsSetupException("Select the OBS Studio application (obs64.exe).", "Pasirinkite OBS Studio programą (obs64.exe).");
                 ObsInstallationLocator.RememberSelection(installation);
             }
+            // Resolution / the picker yields to other requests. OBS may have
+            // started meanwhile; never launch a second copy in that gap.
+            if (IsObsRunning()) return true;
             using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = installation.Executable,
